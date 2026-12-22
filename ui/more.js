@@ -152,7 +152,8 @@ function drawReader(token) {
   const snoozed = (state.snoozed || []).some((m) => m.message_id === message.message_id);
   $('later').hidden = !message.message_id;
   $('later').replaceChildren(option('Отложить…', ''), ...(snoozed ? [option('Вернуть сейчас', '0')] : snoozeTimes().map(([name, time]) => option(name, String(time)))));
-  const folders = box.folders.filter((f) => !['flagged', 'important', 'all', 'drafts', 'sent', 'category'].includes(f.role) && f.id !== item.folder && !/^role:/.test(f.id));
+  // папки в списке слева принадлежат выбранному ящику, а письмо могло прийти в другой
+  const folders = box.folders.filter((f) => item.account === box.account && !['flagged', 'important', 'all', 'drafts', 'sent', 'category'].includes(f.role) && f.id !== item.folder && !/^role:/.test(f.id));
   const group = (label, items) => { const node = document.createElement('optgroup'); node.label = t(label); node.append(...items); return node; };
   const known = state.settings.people.includes(message.address.toLowerCase());
   $('moreActions').replaceChildren(option('Другие действия', ''), option(known ? 'Не сообщать о письмах отсюда' : 'Сообщать о письмах отсюда', 'people'),

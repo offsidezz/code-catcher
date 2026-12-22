@@ -60,6 +60,7 @@ Almost all of the window memory is the Edge engine, and it depends on the video 
 - All mailboxes in one list: folders, search, filters, threads, attachments, pictures and PDF inside the window.
 - New letters, reply, reply all, forward. Drafts are saved as you type. Sending and deleting can be undone for a few seconds.
 - Snooze a letter, templates, a signature for each mailbox, notifications only from people you choose.
+- Mute a mailbox with the bell in the mailbox list: you can still read and send, but its codes and pop-ups stop.
 - Rules: send letters straight to a folder, move old code letters to the trash.
 - Newsletters: see who writes the most, unsubscribe, delete everything from a sender.
 

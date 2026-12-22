@@ -128,14 +128,16 @@ async function attach(files) {
   touchDraft();
 }
 
+let sending = false;  // второе нажатие, пока первое сохраняет черновик, отправило бы письмо дважды
 async function sendDraft() {
-  if (!draft) return;
+  if (!draft || sending) return;
   const form = readForm();
   if (![form.to, form.cc, form.bcc].some((line) => line.trim())) { $('composeStatus').textContent = 'Напишите, кому письмо'; return; }
   if (!form.text.trim() && !draftFiles.length && !draft.forward) { $('composeStatus').textContent = 'Напишите текст'; return; }
   draft.filesChanged = draft.filesChanged || !!draftFiles.length;
   draft.clean = '';
-  await saveDraft();  // пока письмо не ушло, оно лежит в черновиках
+  sending = true;
+  try { await saveDraft(); } finally { sending = false; }  // пока письмо не ушло, оно лежит в черновиках
   const letter = { ...draft, ...form, files: draftFiles };
   letter.text = form.noQuote || !draft.quote ? form.text : `${form.text}\n\n${draft.quote}`;
   const saved = { ...draft, ...form };

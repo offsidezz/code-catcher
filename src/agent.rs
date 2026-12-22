@@ -61,6 +61,8 @@ pub struct Agent {
     /// Что показать в окне: письмо или совет.
     go: Mutex<Value>,
     later: Mutex<()>,
+    /// Письма, о которых уже сказали: после обрыва связи не повторяемся.
+    told: Mutex<Vec<String>>,
     shell: OnceLock<Shell>,
 }
 
@@ -92,6 +94,7 @@ impl Agent {
             clear: Mutex::default(),
             go: Mutex::default(),
             later: Mutex::default(),
+            told: Mutex::default(),
             shell: OnceLock::new(),
         }
     }
@@ -225,10 +228,14 @@ impl Agent {
     }
 
     fn sync(self: &Arc<Self>, settings: &Settings) {
+        // файл на миг занят другим процессом: лучше оставить слежение как есть, чем бросить все ящики
+        let Ok(mut active) = self.accounts.load() else { return };
+        self.codes.lock().unwrap().retain(|row| active.iter().any(|a| a.watch() && row["account"] == a.address()));
         let mut watchers = self.watchers.lock().unwrap();
         let on = text(settings, "mode") == "auto" && !flag(settings, "paused");
-        let mut active = if on { self.accounts.load().unwrap_or_default() } else { Vec::new() };
-        active.retain(Account::watch);
+        // без уведомлений за ящиком следим, только если письма надо раскладывать по папкам
+        let sorted = |a: &Account| settings["folder_rules"].as_array().is_some_and(|rules| rules.iter().any(|r| r["account"] == a.address()));
+        active.retain(|a| on && (a.watch() || sorted(a)));
         watchers.retain(|address, (stop, stamp)| {
             let same = active.iter().any(|a| a.address() == address && a.stamp() == *stamp);
             if !same {
@@ -362,9 +369,12 @@ impl Agent {
     fn take(self: &Arc<Self>, found: &[Found], announce: bool) {
         let rules = self.rules.read().unwrap().clone();
         for item in found {
-            if !item.code.is_empty() || item.link.is_some() {
+            let quiet = self.accounts.find(&item.account).is_ok_and(|a| !a.watch());
+            if quiet {
+                // только разложить по папкам
+            } else if !item.code.is_empty() || item.link.is_some() {
                 self.add_code(item, announce && item.fresh, &rules.settings);
-            } else if announce && item.fresh && item.folder == "INBOX" && listed(&rules.settings, "people", item) {
+            } else if announce && item.fresh && item.folder == "INBOX" && listed(&rules.settings, "people", item) && self.first_time(item) {
                 self.show_letter(item);
             }
             let places = rules.settings["folder_rules"].as_array().into_iter().flatten();
@@ -377,6 +387,18 @@ impl Agent {
                 }
             }
         }
+    }
+
+    fn first_time(&self, item: &Found) -> bool {
+        let key = format!("{}|{}|{}", item.account, item.uid, item.message_id);
+        let mut told = self.told.lock().unwrap();
+        if told.contains(&key) {
+            return false;
+        }
+        let extra = (told.len() + 1).saturating_sub(100);
+        told.drain(..extra);
+        told.push(key);
+        true
     }
 
     pub fn add_code(self: &Arc<Self>, item: &Found, announce: bool, settings: &Settings) {

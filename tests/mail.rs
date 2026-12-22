@@ -121,8 +121,12 @@ fn password_is_encrypted_and_flags_are_kept() {
     let account = store.find("a@gmail.com").unwrap();
     assert_eq!(account.password().unwrap(), "secretpass");
     assert!(!account.watch());
+    store.set_extra("a@gmail.com", "name", "Рабочая").unwrap();
     store.add("A@gmail.com", "other", "imap.gmail.com", "password").unwrap();
     assert_eq!(store.load().unwrap().len(), 1);
+    // новый пароль не стирает имя и не включает уведомления обратно
+    let account = store.find("A@gmail.com").unwrap();
+    assert_eq!((account.password().unwrap().as_str(), account.extra("name"), account.watch()), ("other", "Рабочая", false));
 }
 
 #[test]

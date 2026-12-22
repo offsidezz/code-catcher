@@ -83,14 +83,18 @@ pub fn parse_hotkey(text: &str) -> Option<(u32, u32)> {
     (mods & 0b1011 != 0).then_some((mods, code))
 }
 
+/// Буфер может быть на миг занят другой программой: пробуем несколько раз.
+fn open_clipboard(owner: HWND) -> bool {
+    (0..20).any(|_| unsafe { OpenClipboard(owner) } != 0 || { std::thread::sleep(std::time::Duration::from_millis(30)); false })
+}
+
 pub fn set_clipboard(text: &str) -> bool {
     let data = wide(text);
     let size = data.len() * 2;
     // без хозяина Windows не обещает принять данные после очистки буфера
     let owner = ui(|ui| ui.hwnd).unwrap_or(null_mut());
     unsafe {
-        // буфер может быть на миг занят другой программой
-        if !(0..20).any(|_| OpenClipboard(owner) != 0 || { std::thread::sleep(std::time::Duration::from_millis(30)); false }) {
+        if !open_clipboard(owner) {
             return false;
         }
         EmptyClipboard();
@@ -187,14 +191,14 @@ pub fn desktop_folder() -> Option<std::path::PathBuf> {
 }
 
 pub fn message_box(text: &str) {
-    unsafe { MessageBoxW(null_mut(), wide(text).as_ptr(), wide(TITLE).as_ptr(), MB_ICONINFORMATION | MB_SETFOREGROUND) };
+    unsafe { MessageBoxW(null_mut(), wide(text).as_ptr(), wide(&tr(TITLE)).as_ptr(), MB_ICONINFORMATION | MB_SETFOREGROUND) };
 }
 
 /// Очистить буфер, если в нём всё ещё лежит этот код.
 pub fn clear_clipboard(code: &str) {
     let owner = ui(|ui| ui.hwnd).unwrap_or(null_mut());
     unsafe {
-        if OpenClipboard(owner) == 0 {
+        if !open_clipboard(owner) {
             return;
         }
         let handle = GetClipboardData(13);
@@ -288,7 +292,7 @@ pub fn open_folder(path: &Path) {
 /// Поднять окно программы, если оно есть.
 pub fn focus_window() {
     unsafe {
-        let window = FindWindowW(null(), wide(TITLE).as_ptr());
+        let window = FindWindowW(null(), wide(&tr(TITLE)).as_ptr());
         if !window.is_null() {
             SetForegroundWindow(window);
         }

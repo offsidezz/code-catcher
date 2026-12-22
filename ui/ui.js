@@ -195,6 +195,25 @@ async function refresh() {
   draw();
 }
 
+/* ---------- уведомления одной почты ---------- */
+const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/><path class="off" d="M4 4l16 16"/></svg>';
+
+async function setNotify(address, on) {
+  const result = await api().account_watch(address, on);
+  toast(!result.ok ? result.error : on ? 'Коды и уведомления этой почты включены' : 'Эта почта теперь молчит: письма на месте, коды и окошки не приходят');
+  drawn = '';
+  await refresh();
+}
+
+function bell(account) {
+  const node = button('', 'bell', () => setNotify(account.address, !account.watch));
+  node.innerHTML = BELL;
+  node.setAttribute('aria-pressed', String(account.watch));
+  node.title = account.watch ? 'Выключить уведомления' : 'Включить уведомления';
+  node.setAttribute('aria-label', node.title);
+  return node;
+}
+
 /* ---------- ящики ---------- */
 function providerOf(address) {
   const domain = address.split('@')[1].toLowerCase();
@@ -229,8 +248,8 @@ function drawBoxes() {
     const watch = el('input', 'switch');
     watch.type = 'checkbox';
     watch.checked = account.watch;
-    watch.onchange = async () => { await api().account_watch(account.address, watch.checked); refresh(); };
-    const label = el('label', 'watch', 'Ловить коды');
+    watch.onchange = () => setNotify(account.address, watch.checked);
+    const label = el('label', 'watch', 'Коды и уведомления');
     label.append(watch);
     const actions = el('div', 'cardactions');
     const remove = button('Удалить', 'btn small', async () => {
@@ -281,8 +300,11 @@ function drawPicker() {
     item.setAttribute('role', 'option');
     item.setAttribute('aria-selected', String(account.address === box.account));
     item.append(face(account.address), el('span', account.address === EVERYONE ? 'grow' : 'address', boxName(account.address)));
-    if (account.status) item.append(el('span', account.status === ONLINE ? 'dot on' : 'dot'));
-    return item;
+    if (!account.status) return item;
+    if (account.watch) item.append(el('span', account.status === ONLINE ? 'dot on' : 'dot'));
+    const line = el('div', account.watch ? 'optionline' : 'optionline quiet');
+    line.append(item, bell(account));
+    return line;
   }));
 }
 
@@ -422,8 +444,11 @@ function drawBulk() {
 
 async function act(name, keys) {
   const chosen = visibleItems().filter((item) => keys.includes(keyOf(item)));
-  const items = [...new Set([...chosen.flatMap((item) => item.mates || [item]), ...box.items.filter((item) => keys.includes(keyOf(item)))])];
-  if (!items.length || box.folder[0] === '@') return;
+  const listed = new Set([...chosen.flatMap((item) => item.mates || [item]), ...box.items.filter((item) => keys.includes(keyOf(item)))]);
+  // письмо могли открыть из окошка или переписки: в списке его нет
+  if (opened && keys.includes(opened.key) && ![...listed].some((item) => keyOf(item) === opened.key)) listed.add(opened.item);
+  const items = [...listed].filter((item) => item.folder[0] !== '@');
+  if (!items.length) return;
   const groups = Object.values(Object.groupBy(items, (item) => `${item.account}|${item.folder}`));
   const run = (call) => Promise.all(groups.map(async (group) => ({ group, result: await call(group[0].account, group[0].folder, group.map((item) => item.uid)) })));
   box.selected.clear();
@@ -448,6 +473,10 @@ async function act(name, keys) {
     box.items = box.items.filter((item) => !done.has(item));
     box.total -= before - box.items.length;
     if (failed) toast(failed.result.error);
+    // убранное письмо больше не напоминает о себе
+    const waiting = (state.snoozed || []).filter((m) => [...done].some((item) => item.message_id && item.message_id === m.message_id));
+    await Promise.all(waiting.map((m) => api().unsnooze(m.message_id)));
+    if (waiting.length) await refresh();
     back();
     if (!box.items.length && box.left > 0) load(false);
   }, back);

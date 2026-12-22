@@ -662,7 +662,7 @@ def _():
 def _():
     card = page.locator("#accounts .card", has_text="me@outlook.test")
     card.locator(".switch").uncheck()
-    until(lambda: "Коды отключены" in card.inner_text())
+    until(lambda: "Без уведомлений" in card.inner_text())
     card = page.locator("#accounts .card", has_text="me@outlook.test")
     page.evaluate("[...document.querySelectorAll('#accounts .card')].at(-1).querySelector('.cardactions').lastChild.click()")
     page.evaluate("[...document.querySelectorAll('#accounts .card')].at(-1).querySelector('.cardactions').lastChild.click()")
@@ -894,6 +894,45 @@ def _():
     web("/put", {"user": "one@test.local", "sender": "Аня", "address": "anya@example.com", "subject": "Ещё одно", "body": "Привет"})
     until(lambda: len(flags("one@test.local", "&BCAEMAQxBD4EQgQw-")) >= 3, 15)
     page.evaluate("save({people: [], folder_rules: []})")
+
+
+@check("почта без уведомлений: читать можно, коды и окошки молчат")
+def _():
+    page.evaluate("save({auto_copy: false, people: ['mama@example.com'], folder_rules: []})")
+    put = lambda subject, body, sender="mama@example.com": web("/put", {
+        "user": "one@test.local", "sender": "Мама", "address": sender, "subject": subject, "body": body})
+    codes = lambda: [row["code"] for row in page.evaluate("api().state()")["codes"] if row["account"] == "one@test.local"]
+    until(lambda: not windows(cls="CodeCatcherPopup"), 10)
+    put("Ваш код", "Ваш код: 771100", "a@shop.example")
+    until(lambda: "771100" in codes())
+    page.click("#pickerButton")
+    line = page.locator("#pickerList .optionline", has_text="Рабочая")
+    line.locator(".bell").click()
+    until(lambda: line.locator(".bell[aria-pressed=false]").count())
+    page.screenshot(path=root / "muted.png")
+    until(lambda: not codes())
+    time.sleep(1)
+    until(lambda: not windows(cls="CodeCatcherPopup"), 10)
+    put("Ваш код", "Ваш код: 882200", "a@shop.example")
+    put("Тихое письмо", "Привет")
+    time.sleep(4)
+    assert not codes() and not windows(cls="CodeCatcherPopup")
+    if not page.locator("#pickerList").is_visible():
+        page.click("#pickerButton")
+    page.click("#pickerList .option:has-text('Рабочая')")
+    page.click("#reload")
+    until(lambda: rows.filter(has_text="Тихое письмо").count())
+    # раскладка по папкам работает и у тихой почты
+    page.evaluate("save({folder_rules: [{sender: 'mama@example.com', account: 'one@test.local', folder: '&BCAEMAQxBD4EQgQw-'}]})")
+    time.sleep(1)
+    before = len(flags("one@test.local", "&BCAEMAQxBD4EQgQw-"))
+    put("Тихо в папку", "Привет")
+    until(lambda: len(flags("one@test.local", "&BCAEMAQxBD4EQgQw-")) > before, 15)
+    assert not windows(cls="CodeCatcherPopup")
+    page.evaluate("save({people: [], folder_rules: []})")
+    page.evaluate("setNotify('one@test.local', true)")
+    until(lambda: page.evaluate("state.accounts.find((a) => a.address === 'one@test.local').watch"))
+    time.sleep(2)
 
 
 @check("важный человек: окошко о письме")

@@ -140,6 +140,15 @@ form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 #pickerList { position: absolute; top: calc(100% + 6px); left: 0; z-index: 10; min-width: 300px; max-height: 70vh; overflow-y: auto;
               background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
 .option { width: 100%; border: 0; border-radius: var(--radius); padding: 7px 10px; text-align: left; }
+.optionline { display: flex; align-items: center; gap: 2px; }
+.optionline .option { flex: 1; min-width: 0; }
+.optionline.quiet .avatar, .optionline.quiet .address { opacity: .6; }
+.bell { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: var(--radius); background: none; color: var(--text); cursor: pointer; }
+.bell:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.bell svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bell .off { display: none; }
+.bell[aria-pressed="false"] { color: var(--muted); }
+.bell[aria-pressed="false"] .off { display: inline; }
 .option:hover, .option[aria-selected="true"] { background: color-mix(in srgb, var(--text) 10%, transparent); }
 .address { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; flex: none; }

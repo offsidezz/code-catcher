@@ -27,6 +27,7 @@ impl Account {
         self.field("host")
     }
 
+    /// false: почта просто есть, без кодов и уведомлений.
     pub fn watch(&self) -> bool {
         self.0["watch"].as_bool().unwrap_or(true)
     }
@@ -82,11 +83,13 @@ impl AccountStore {
 
     pub fn add(&self, address: &str, password: &str, host: &str, kind: &str) -> Result<()> {
         let secret = seal(password)?;
+        let fresh = json!({"address": address, "host": host, "secret": secret, "kind": kind, "added": now()});
         self.change(|accounts| {
-            accounts.retain(|a| a.address().to_lowercase() != address.to_lowercase());
-            accounts.push(Account(json!({
-                "address": address, "host": host, "secret": secret, "kind": kind, "added": now(),
-            })));
+            // подключают заново: имя, цвет, группа, подпись и уведомления остаются прежними
+            match accounts.iter_mut().find(|a| a.address().to_lowercase() == address.to_lowercase()) {
+                Some(old) => fresh.as_object().into_iter().flatten().for_each(|(key, value)| old.0[key] = value.clone()),
+                None => accounts.push(Account(fresh)),
+            }
         })
     }
 

@@ -316,7 +316,7 @@ impl Api {
         };
         let accounts: Vec<Value> = self.accounts.load()?.iter().map(|account| {
             let status = live["status"][account.address()].as_str().unwrap_or(idle);
-            let status = if account.watch() { status } else { "Коды отключены" };
+            let status = if account.watch() { status } else { "Без уведомлений" };
             json!({"address": account.address(), "status": status, "watch": account.watch(), "name": account.extra("name"), "color": account.extra("color"),
                    "group": account.extra("group"), "signature": account.extra("signature")})
         }).collect();
@@ -812,13 +812,11 @@ impl Api {
             if field("address").is_empty() {
                 continue;
             }
-            self.accounts.add(field("address"), field("password"), field("host"), row["auth"].as_str().unwrap_or("password"))?;
+            self.accounts.add(field("address"), field("password"), field("host"), row["kind"].as_str().unwrap_or("password"))?;
             for key in ["name", "color", "group", "signature"] {
                 self.accounts.set_extra(field("address"), key, field(key))?;
             }
-            if row["watch"] == false {
-                self.accounts.set_watch(field("address"), false)?;
-            }
+            self.accounts.set_watch(field("address"), row["watch"] != false)?;
             count += 1;
         }
         for (name, path) in self.key_files() {
