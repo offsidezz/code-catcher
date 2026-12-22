@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ловец кодов</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header>
+  <span class="brand">Ловец кодов</span>
+  <div id="picker">
+    <button type="button" id="pickerButton" aria-haspopup="listbox" aria-expanded="false"></button>
+    <div id="pickerList" role="listbox" hidden></div>
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-tab="mail" aria-selected="true">Почта</button>
+    <button role="tab" data-tab="codes" aria-selected="false">Коды</button>
+    <button role="tab" data-tab="boxes" aria-selected="false">Ящики</button>
+    <button role="tab" data-tab="clean" aria-selected="false">Рассылки</button>
+    <button role="tab" data-tab="look" aria-selected="false">Оформление</button>
+    <button role="tab" data-tab="settings" aria-selected="false">Настройки</button>
+  </nav>
+</header>
+
+<main>
+  <section id="mail" class="mail">
+    <aside>
+      <button class="btn solid" id="write">Написать</button>
+      <div id="folders"></div>
+    </aside>
+
+    <div class="pane" id="listPane">
+      <div class="toolbar">
+        <input type="checkbox" class="check" id="selectAll" aria-label="Выбрать все">
+        <button class="btn small" id="reload">Обновить</button>
+        <span id="bulk" hidden>
+          <button class="btn small" data-bulk="read">Прочитано</button>
+          <button class="btn small" data-bulk="unread">Не прочитано</button>
+          <button class="btn small" data-bulk="junk">В спам</button>
+          <button class="btn small" data-bulk="inbox">Во входящие</button>
+          <button class="btn small" data-bulk="trash">В корзину</button>
+        </span>
+        <input type="search" id="search" placeholder="Поиск, Enter: по всей почте" aria-label="Поиск">
+        <label class="inline">По <select id="pageSize"><option>10</option><option>50</option><option>100</option></select></label>
+      </div>
+      <div class="chips filters" id="filters">
+        <button class="btn small" data-filter="unseen" aria-pressed="false">Непрочитанные</button>
+        <button class="btn small" data-filter="files" aria-pressed="false">С вложениями</button>
+        <button class="btn small" data-filter="week" aria-pressed="false">За неделю</button>
+      </div>
+      <div id="rows"></div>
+      <div class="more">
+        <button class="btn" id="more" hidden>Показать ещё</button>
+        <span class="sub" id="listStatus" role="status"></span>
+      </div>
+    </div>
+
+    <div class="pane reader" id="readPane">
+      <p class="placeholder">Выберите письмо<span class="sub">Стрелки листают, Delete убирает в корзину, Esc закрывает</span></p>
+      <div class="toolbar">
+        <button class="btn small" id="back">← Назад</button>
+        <button class="btn small" id="reply">Ответить</button>
+        <button class="btn small" id="replyAll" hidden>Ответить всем</button>
+        <button class="btn small" id="forward" hidden>Переслать</button>
+        <button class="btn small" id="toJunk">В спам</button>
+        <button class="btn small" id="toTrash">В корзину</button>
+        <select id="later" aria-label="Отложить письмо"></select>
+        <select id="moreActions" aria-label="Другие действия"></select>
+        <button class="btn small" id="translate">Перевести</button>
+        <button class="btn small" id="summary" hidden>Кратко</button>
+        <button class="btn small" id="showImages" hidden>Показать картинки</button>
+        <button class="btn small" id="trustImages" hidden>Всегда от этого отправителя</button>
+        <button class="btn small" id="unsubscribe" hidden>Отписаться</button>
+        <button class="btn small solid" id="readCode" hidden></button>
+      </div>
+      <h1 id="readSubject"></h1>
+      <div class="sub" id="readFrom"></div>
+      <div id="warnBar" class="linkbar warn" hidden><span class="raw"></span></div>
+      <div id="confirmBar" class="linkbar" hidden><span></span><button class="btn small solid">Подтвердить вход</button></div>
+      <div id="noteBar" class="linkbar" hidden><span id="noteText"></span><button class="btn small" id="noteClose">Закрыть</button></div>
+      <div id="selectBar" class="linkbar" hidden>
+        <span id="selectText" class="raw"></span>
+        <button class="btn small" id="selectTranslate">Перевести кусок</button>
+        <button class="btn small" id="selectCode">Это код</button>
+      </div>
+      <div id="files" class="chips"></div>
+      <details id="thread" hidden><summary></summary><div></div></details>
+      <div id="linkBar" class="linkbar" hidden>
+        <span id="linkText"></span>
+        <button class="btn small solid" id="linkOpen">Открыть</button>
+        <button class="btn small" id="linkCancel">Отмена</button>
+      </div>
+      <div id="langBar" class="linkbar" hidden>
+        <label class="inline">С языка <select id="langFrom"></select></label>
+        <span id="langText" role="status"></span>
+        <button class="btn small solid" id="langLoad" hidden>Скачать</button>
+        <button class="btn small" id="langAlways" hidden></button>
+      </div>
+      <iframe id="body" sandbox="allow-same-origin" title="Текст письма"></iframe>
+    </div>
+  </section>
+
+  <section id="codes" class="page" hidden>
+    <div class="checkline"><span class="sub" id="modeHint"></span><button class="btn small" id="checkNow">Проверить сейчас</button></div>
+    <div id="empty" class="empty">
+      <strong id="emptyTitle">Загрузка…</strong>
+      <span id="emptyText"></span><br>
+      <button class="btn solid" data-go="boxes" id="emptyAdd" hidden>Добавить ящик</button>
+    </div>
+    <div id="hero" class="hero" hidden>
+      <span class="code" id="heroCode"></span>
+      <p id="heroFrom"></p>
+      <p id="heroLife"></p>
+      <div class="actions center">
+        <button class="btn solid" id="heroCopy">Скопировать</button>
+        <button class="btn" id="heroWrong">Это не код</button>
+      </div>
+    </div>
+    <div id="askBar" class="linkbar warn" hidden><span></span><button class="btn small" id="askYes">Это я</button><button class="btn small solid" id="askNo">Не я</button></div>
+    <div id="advice" class="advice" hidden></div>
+    <h2 id="earlierTitle" hidden>Раньше</h2>
+    <div id="list"></div>
+  </section>
+
+  <section id="boxes" class="page" hidden>
+    <div class="boxhead"><h1>Мои ящики <span id="boxCount" class="sub"></span></h1>
+      <input type="search" id="boxSearch" placeholder="Найти ящик" aria-label="Найти ящик"></div>
+    <div id="accounts" class="cards"></div>
+    <h2>Новый ящик</h2>
+    <form id="add">
+      <label class="field">Адрес почты<input type="email" id="address" autocomplete="off" required></label>
+      <label class="field">Пароль приложения<input type="password" id="password" autocomplete="new-password"></label>
+      <label class="field wide">IMAP-сервер (только для своего домена)<input type="text" id="host" autocomplete="off"></label>
+      <div class="actions wide">
+        <button class="btn solid" id="addButton">Добавить</button>
+        <button class="btn" type="button" id="microsoft">Войти через Microsoft</button>
+        <span id="message" role="status"></span>
+      </div>
+    </form>
+    <div id="msBox" class="linkbar" hidden><span id="msText"></span><button class="btn small" id="msCopy">Копировать код</button></div>
+    <h2>Где взять пароль приложения</h2>
+    <div class="chips" id="guideNames"></div>
+    <div id="guide"></div>
+    <p class="sub">Обычный пароль от почты не подойдёт. В Яндексе и Rambler сначала разрешите IMAP в настройках почты. Outlook и Hotmail подключаются кнопкой «Войти через Microsoft».</p>
+    <h2>Какие почты поддерживаются</h2>
+    <p class="sub" id="providers"></p>
+    <p class="sub">Для других доменов впишите IMAP-сервер вручную.</p>
+  </section>
+
+  <section id="clean" class="page" hidden>
+    <div class="boxhead"><h1>Кто вам пишет</h1><button class="btn small" id="cleanLoad">Посчитать</button></div>
+    <p class="sub" id="cleanStatus">Программа посмотрит последние письма во входящих и покажет, от кого их больше всего. Удалённое попадёт в корзину.</p>
+    <div id="cleanList"></div>
+  </section>
+
+  <section id="look" class="page" hidden>
+    <h2>Вид</h2>
+    <div id="designs" class="chips"></div>
+    <h2>Цвета</h2>
+    <div id="themes" class="swatches"></div>
+    <h2>Своя тема</h2>
+    <form id="themeForm">
+      <label class="field">Фон<input type="color" data-color="bg"></label>
+      <label class="field">Панели<input type="color" data-color="surface"></label>
+      <label class="field">Текст<input type="color" data-color="text"></label>
+      <label class="field">Акцент<input type="color" data-color="accent"></label>
+      <label class="field wide">Название<input type="text" id="themeName" maxlength="30" placeholder="Моя тема"></label>
+      <div class="actions wide">
+        <button class="btn solid">Сохранить тему</button>
+        <button class="btn" type="button" id="themeExport">Скопировать код темы</button>
+      </div>
+      <label class="field wide">Вставить тему по коду<input type="text" id="themeImport" autocomplete="off"></label>
+      <div class="actions wide"><button class="btn" type="button" id="themeLoad">Применить код</button><span id="themeMessage" role="status"></span></div>
+    </form>
+  </section>
+
+  <section id="settings" class="page" hidden>
+    <h2>Как проверять почту</h2>
+    <label class="row"><span class="grow">Режим<span class="sub">«По клавише»: фон не держит связь с почтой и проверяет только по команде</span></span>
+      <select data-key="mode"><option value="auto">Постоянно, само</option><option value="manual">По клавише</option></select></label>
+    <label class="row" data-for="auto"><span class="grow">Как узнавать о письмах<span class="sub">«Мгновенно»: сервер сам сообщает о письме за 1–2 секунды. Если почта так не умеет, программа проверяет по времени</span></span>
+      <select data-key="receive"><option value="push">Мгновенно</option><option value="poll">По времени</option></select></label>
+    <label class="row"><span class="grow">Проверять раз в, секунд<span class="sub">От 0.1 до 900. Чаще раза в секунду обычно не быстрее «Мгновенно», а почта может временно закрыть вход за частые запросы</span></span><input type="number" min="0.1" max="900" step="0.1" data-key="interval"></label>
+    <label class="row"><span class="grow">Горячая клавиша<span class="sub" id="hotkeyHint">Проверить почту и скопировать свежий код</span></span>
+      <input type="text" id="hotkey" class="hotkey" readonly placeholder="Нажмите сочетание"></label>
+    <h2>Коды</h2>
+    <label class="row"><span class="grow">Копировать код сразу<span class="sub">Остаётся нажать Ctrl+V</span></span>
+      <input type="checkbox" class="switch" data-key="auto_copy"></label>
+    <label class="row"><span class="grow">Вставлять код клавишей<span class="sub">Поставьте курсор в поле на сайте и нажмите клавишу: программа впечатает код сама</span></span><input type="checkbox" class="switch" data-key="paste_on"></label>
+    <label class="row" id="pasteRow"><span class="grow">Клавиша вставки<span class="sub" id="pasteHint"></span></span><input type="text" class="hotkey" id="pasteHotkey" readonly placeholder="Нажмите сочетание"></label>
+    <label class="row"><span class="grow">Убирать код из буфера через, минут<span class="sub">0: не убирать. Если вы успели скопировать другое, оно останется</span></span><input type="number" min="0" max="60" data-key="clear_minutes"></label>
+    <label class="row"><span class="grow">Считать код старым через, минут<span class="sub">Когда в письме не написано, сколько он живёт</span></span><input type="number" min="1" max="120" data-key="code_minutes"></label>
+    <label class="row"><span class="grow">Ловить кнопки «Подтвердить вход»<span class="sub">Когда вместо кода присылают кнопку. Открывается только по вашему нажатию</span></span><input type="checkbox" class="switch" data-key="confirm_links"></label>
+    <label class="row"><span class="grow">Спрашивать «Это вы?»<span class="sub">Если код пришёл, когда за компьютером никого не было, или их пришло много подряд</span></span><input type="checkbox" class="switch" data-key="ask_me"></label>
+    <label class="row"><span class="grow">Удалять письма с кодами через, дней<span class="sub">В корзину и только те, где код нашла программа. 0: не удалять</span></span><input type="number" min="0" max="365" data-key="trash_codes_days"></label>
+    <label class="row"><span class="grow">Окошко с кодом</span><input type="checkbox" class="switch" data-key="popup"></label>
+    <label class="row"><span class="grow">Звук, когда приходит код</span><input type="checkbox" class="switch" data-key="sound"></label>
+    <label class="row"><span class="grow">Где показывать окошко</span>
+      <select data-key="popup_corner"><option value="br">Справа снизу</option><option value="bl">Слева снизу</option><option value="tr">Справа сверху</option><option value="tl">Слева сверху</option></select></label>
+    <label class="row"><span class="grow">Сколько секунд держать окошко</span><input type="number" min="3" max="120" data-key="popup_seconds"></label>
+    <div class="row"><span class="grow">Проверить окошко</span><button class="btn small" id="testPopup">Показать</button></div>
+    <h2>Правила для сервисов</h2>
+    <p class="sub">Имя, адрес или домен отправителя и то, что делать с его кодами.</p>
+    <form id="serviceForm" class="line">
+      <input type="text" id="serviceMatch" placeholder="steam или bank.ru" aria-label="Сервис" required>
+      <select id="serviceSound" aria-label="Звук"><option value="">Обычный звук</option><option value="soft">Тихий</option><option value="alert">Тревожный</option><option value="strong">Громкий</option><option value="none">Без звука</option></select>
+      <select id="serviceCopy" aria-label="Копирование"><option value="">Копировать как обычно</option><option value="yes">Всегда копировать</option><option value="no">Не копировать</option></select>
+      <button class="btn small">Добавить</button>
+    </form>
+    <div id="serviceRules"></div>
+    <div class="row"><span class="grow">Письма этих отправителей не считать кодами<span class="sub">Добавляется кнопкой «Это не код»</span></span><div class="chips" data-removable="not_codes"></div></div>
+    <div class="row" id="learnedRow"><span class="grow">Программа запомнила, где код<span class="sub">Добавляется, когда вы выделяете код в письме и нажимаете «Это код»</span></span><div class="chips" id="learned"></div></div>
+    <h2>Почта</h2>
+    <label class="row"><span class="grow">Пауза<span class="sub">Не проверять новые письма</span></span><input type="checkbox" class="switch" data-key="paused"></label>
+    <label class="row"><span class="grow">Отмечать прочитанным при открытии</span><input type="checkbox" class="switch" data-key="mark_seen"></label>
+    <label class="row"><span class="grow">Сразу показывать картинки<span class="sub">Кроме спама. Невидимые следящие картинки убираются, но по обычной отправитель тоже может узнать, что письмо открыто</span></span><input type="checkbox" class="switch" data-key="show_images"></label>
+    <div class="row"><span class="grow">Всегда показывать картинки от<span class="sub">Добавляется кнопкой в письме, когда показ для всех выключен</span></span><div class="chips" data-removable="image_senders"></div></div>
+    <div class="row"><span class="grow">Сообщать о письмах от<span class="sub">Адрес, домен или имя. Окошко покажет отправителя и тему</span></span><div class="chips"><div class="chips" data-removable="people"></div><form id="peopleForm" class="line"><input type="text" id="peopleNew" placeholder="mama@mail.ru" aria-label="Важный человек"><button class="btn small">Добавить</button></form></div></div>
+    <label class="row"><span class="grow">Проверять письма на обман<span class="sub">Предупредит, если имя известного сервиса, а адрес чужой</span></span><input type="checkbox" class="switch" data-key="check_fraud"></label>
+    <label class="row"><span class="grow">Собирать переписку в цепочки</span><input type="checkbox" class="switch" data-key="threads"></label>
+    <label class="row"><span class="grow">Сколько секунд можно отменить отправку и удаление<span class="sub">0: без отмены</span></span><input type="number" min="0" max="30" data-key="undo_seconds"></label>
+    <label class="row"><span class="grow">Хранить открытые письма на этом компьютере<span class="sub">Список виден сразу и без интернета. Файлы зашифрованы. <span id="cacheSize"></span></span></span><input type="checkbox" class="switch" data-key="offline"></label>
+    <div class="row"><span class="grow">Письма сразу в папку<span class="sub">Правило добавляется в письме: «Другие действия», «Всегда в папку»</span></span><div class="chips" id="folderRules"></div></div>
+    <h2>Шаблоны ответов</h2>
+    <form id="templateForm">
+      <label class="field wide">Название<input type="text" id="templateName" maxlength="40" required></label>
+      <label class="field wide">Текст<textarea id="templateText" rows="3" required></textarea></label>
+      <div class="actions wide"><button class="btn small">Сохранить шаблон</button></div>
+    </form>
+    <div id="templateList"></div>
+    <h2>Краткая суть письма</h2>
+    <p class="sub">Кнопка «Кратко» пересказывает длинное письмо через ИИ с вашим ключом. Текст письма при этом уходит на сервер этого ИИ, поэтому только по нажатию.</p>
+    <label class="row"><span class="grow">Чей ИИ</span><select data-key="ai_kind"><option value="claude">Claude</option><option value="other">Другой или свой сервер</option></select></label>
+    <label class="row" id="aiUrlRow"><span class="grow">Адрес сервера<span class="sub">Совместимый с OpenAI, например http://localhost:11434/v1 для Ollama</span></span><input type="text" data-key="ai_url" autocomplete="off"></label>
+    <label class="row"><span class="grow">Модель<span class="sub" id="aiHint"></span></span><input type="text" data-key="ai_model" autocomplete="off" list="aiModels"></label>
+    <datalist id="aiModels"><option value="claude-opus-5-6"></option><option value="claude-sonnet-5-6"></option><option value="claude-haiku-5-5"></option></datalist>
+    <form class="row plain" id="aiForm"><label class="grow" for="aiKey">Ключ ИИ<span class="sub" id="aiStatus"></span></label><input type="password" id="aiKey" autocomplete="off"><button class="btn small">Сохранить</button></form>
+    <h2>Перевод писем</h2>
+    <label class="row"><span class="grow">Чем переводить<span class="sub">DeepL переводит лучше, но текст письма уходит на его сервер</span></span><select data-key="translate_engine"><option value="local">На этом компьютере</option><option value="deepl">DeepL со своим ключом</option></select></label>
+    <form class="row" id="deeplForm"><label class="grow" for="deeplKey">Ключ DeepL<span class="sub" id="deeplStatus"></span></label><input type="password" id="deeplKey" autocomplete="off"><button class="btn small">Сохранить</button></form>
+    <label class="row"><span class="grow">Переводить на</span><select data-key="translate_to" id="translateTo"></select></label>
+    <div class="row"><span class="grow">Переводить сразу при открытии<span class="sub">Письма на этих языках. При переводе на компьютере язык должен быть скачан</span></span><div class="chips"><div class="chips" data-removable="auto_languages"></div><select id="autoAdd" aria-label="Добавить язык"></select></div></div>
+    <div class="row"><span class="grow">Скачанные языки<span class="sub">Перевод идёт на этом компьютере, письма никуда не отправляются. <span id="langSize"></span></span></span><button class="btn small" id="langClear">Удалить</button></div>
+    <h2>Разделы и список</h2>
+    <label class="row"><span class="grow">Открывать при запуске</span>
+      <select data-key="start_tab"><option value="mail">Почта</option><option value="codes">Коды</option><option value="boxes">Ящики</option></select></label>
+    <div class="row"><span class="grow">Показывать разделы</span><div class="chips" data-list="hidden_tabs">
+      <button class="btn small" data-value="mail">Почта</button><button class="btn small" data-value="codes">Коды</button><button class="btn small" data-value="boxes">Ящики</button><button class="btn small" data-value="clean">Рассылки</button><button class="btn small" data-value="look">Оформление</button></div></div>
+    <div class="row"><span class="grow">Показывать папки</span><div class="chips" data-list="hidden_folders">
+      <button class="btn small" data-value="category">Реклама и соцсети</button><button class="btn small" data-value="flagged">Помеченные</button><button class="btn small" data-value="important">Важные</button><button class="btn small" data-value="sent">Отправленные</button><button class="btn small" data-value="drafts">Черновики</button><button class="btn small" data-value="all">Вся почта</button><button class="btn small" data-value="archive">Архив</button><button class="btn small" data-value="junk">Спам</button><button class="btn small" data-value="trash">Корзина</button><button class="btn small" data-value="custom">Свои папки</button></div></div>
+    <label class="row"><span class="grow">Письмо рядом со списком<span class="sub">Если окно достаточно широкое</span></span><input type="checkbox" class="switch" data-key="split_view"></label>
+    <label class="row"><span class="grow">Галочки выбора писем</span><input type="checkbox" class="switch" data-key="show_checks"></label>
+    <label class="row"><span class="grow">Звёздочки</span><input type="checkbox" class="switch" data-key="show_stars"></label>
+    <label class="row"><span class="grow">Время письма</span><input type="checkbox" class="switch" data-key="show_time"></label>
+    <label class="row"><span class="grow">Плотный список</span><input type="checkbox" class="switch" data-key="compact"></label>
+    <h2>Вход и безопасность</h2>
+    <form id="lockForm">
+      <label class="field">Спрашивать при открытии окна<select id="lockKind"><option value="none">Ничего</option><option value="password">Пароль</option><option value="hello">Windows Hello</option></select></label>
+      <label class="field" id="lockOldField">Нынешний пароль<input type="password" id="lockOld" autocomplete="off"></label>
+      <label class="field" id="lockNewField">Новый пароль<input type="password" id="lockNew" autocomplete="new-password"></label>
+      <div class="actions wide"><button class="btn small">Применить</button><span id="lockStatus" role="status"></span></div>
+    </form>
+    <p class="sub">Замок закрывает окно с почтой. Окошко с кодом в углу экрана продолжит появляться. Забытый пароль восстановить нельзя.</p>
+    <h2>Перенос на другой компьютер</h2>
+    <form id="moveForm">
+      <label class="field">Пароль для файла<input type="password" id="movePassword" autocomplete="new-password" required></label>
+      <label class="field">Файл для загрузки<input type="file" id="moveFile" accept=".backup"></label>
+      <div class="actions wide"><button class="btn small" id="moveExport" type="button">Сохранить всё в файл</button><button class="btn small" id="moveImport" type="button">Загрузить из файла</button><span id="moveStatus" role="status"></span></div>
+    </form>
+    <p class="sub">В файл попадут настройки, ящики с паролями и ключи. Открыть его можно только этим паролем.</p>
+    <h2>Дополнения</h2>
+    <div class="row"><span class="grow">Папка с дополнениями<span class="sub">Файлы .json с темами и правилами кодов. Программ внутри них нет, только данные</span></span><button class="btn small" id="addonsOpen">Открыть папку</button></div>
+    <div id="addons"></div>
+    <h2>Программа</h2>
+    <label class="row"><span class="grow">Язык</span><select data-key="language" id="language"></select></label>
+    <div class="row"><span class="grow">Версия <span id="version" class="raw"></span><span class="sub" id="updateStatus">Проверка идёт на GitHub и только по кнопке</span></span><button class="btn small" id="update">Обновить</button></div>
+    <div class="row"><span class="grow">Первая настройка</span><button class="btn small" id="welcomeAgain">Пройти ещё раз</button></div>
+    <label class="row"><span class="grow">Запускать вместе с компьютером<span class="sub">Стартует свёрнутой в трей</span></span><input type="checkbox" class="switch" data-key="autostart"></label>
+    <label class="row"><span class="grow">Держать окно в памяти после закрытия, минут<span class="sub">0: память освобождается сразу. Больше 0: окно открывается мгновенно, но занимает память это время</span></span><input type="number" min="0" max="60" data-key="keep_minutes"></label>
+    <label class="row"><span class="grow">Размер шрифта</span><input type="number" min="12" max="20" data-key="font_size"></label>
+    <div class="row"><span class="grow">Выйти из программы<span class="sub">Крестик только закрывает окно, значок остаётся в трее</span></span><button class="btn small" id="quit">Выйти</button></div>
+    <h2>Outlook и Hotmail</h2>
+    <label class="field">Microsoft Client ID<input type="text" data-key="client_id" autocomplete="off" placeholder="00000000-0000-0000-0000-000000000000"></label>
+    <p class="sub">Нужен один раз: зарегистрируйте приложение в Microsoft Entra, выберите «личные аккаунты Microsoft», включите «Allow public client flows» и скопируйте Application (client) ID.</p>
+    <div class="chips"><button class="btn small" data-link="azure">Открыть Microsoft Entra</button></div>
+  </section>
+</main>
+<form id="compose" hidden aria-label="Письмо">
+  <div class="composeHead wide"><strong id="composeTitle">Новое письмо</strong><span class="sub" id="composeSaved"></span>
+    <button class="btn small" type="button" id="composeClose">Свернуть</button></div>
+  <label class="inline wide">От <select id="composeFrom" class="raw"></select></label>
+  <label class="inline wide">Кому <input type="text" id="composeTo" autocomplete="off"></label>
+  <div class="wide pair"><label class="inline">Копия <input type="text" id="composeCc" autocomplete="off"></label><label class="inline">Скрытая <input type="text" id="composeBcc" autocomplete="off"></label></div>
+  <label class="inline wide">Тема <input type="text" id="composeSubject" autocomplete="off"></label>
+  <textarea class="wide" id="composeText" rows="9" aria-label="Текст письма" placeholder="Текст письма"></textarea>
+  <div class="chips wide" id="composeFiles"></div>
+  <div class="actions wide">
+    <button class="btn small solid" id="composeSend">Отправить</button>
+    <button class="btn small" type="button" id="composeAttach">Прикрепить</button><input type="file" id="composePick" multiple hidden>
+    <select id="composeTemplate" aria-label="Шаблон"></select>
+    <button class="btn small" type="button" id="composeTranslate" hidden></button>
+    <button class="btn small" type="button" id="composeDelete">Удалить черновик</button>
+    <label class="inline" id="composeQuoteBox"><input type="checkbox" class="check" id="composeQuote" checked> Приложить исходное письмо</label>
+    <span id="composeStatus" role="status"></span>
+  </div>
+</form>
+<div id="undoBar" role="status" hidden><span id="undoText"></span><button class="btn small" id="undo">Отменить</button></div>
+<div id="viewer" hidden role="dialog" aria-label="Просмотр вложения"><div class="toolbar"><strong id="viewerName" class="raw"></strong><button class="btn small" id="viewerClose">Закрыть</button></div><div id="viewerBody"></div></div>
+<div id="welcome" class="cover" hidden role="dialog" aria-modal="true" aria-label="Первая настройка"><div class="sheet"><div id="welcomeBody"></div><div class="actions" id="welcomeButtons"></div></div></div>
+<form id="lock" class="cover" hidden><div class="sheet small"><h1>Ловец кодов</h1><p class="sub">Окно заперто</p><input type="password" id="lockPassword" aria-label="Пароль" placeholder="Пароль" autocomplete="off"><button class="btn solid" id="lockOpen">Войти</button><p class="sub" id="lockError" role="status"></p></div></form>
+<div id="toast" role="status" hidden></div>
+<script src="lang.js"></script>
+<script src="translate.js"></script>
+<script src="ui.js"></script>
+<script src="compose.js"></script>
+<script src="more.js"></script>
+</body>
+</html>

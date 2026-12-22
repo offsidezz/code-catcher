@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Code Catcher
+Name[ru]=Ловец кодов
+Comment=Catches confirmation codes from your mail
+Comment[ru]=Ловит коды подтверждения из почты
+Exec=codecatcher
+Icon=codecatcher
+Categories=Network;Email;
+Terminal=false

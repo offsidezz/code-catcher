@@ -1,0 +1,4 @@
+# сборщик MSVC: один .exe без сторонних dll, русские буквы в пути не мешают
+[toolchain]
+channel = "stable-x86_64-pc-windows-msvc"
+profile = "minimal"

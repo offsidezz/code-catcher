@@ -1,0 +1,10 @@
+{
+  "name": "Пример дополнения / Example add-on",
+  "author": "",
+  "themes": [
+    {"name": "Midnight mint", "colors": {"bg": "#07110f", "surface": "#0e1d1a", "text": "#e6fff8", "accent": "#5cf2c4"}}
+  ],
+  "codes": [
+    {"from": "example.com", "regex": "Token:\\s*([A-Za-z0-9]{6,12})"}
+  ]
+}

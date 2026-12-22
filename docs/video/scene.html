@@ -1,0 +1,116 @@
+<!doctype html><meta charset="utf-8"><title>Code Catcher</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;background:#000;color:#fff;font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+.scene{position:absolute;inset:0;visibility:hidden}
+.caption{position:absolute;left:0;right:0;top:64px;text-align:center;font-size:58px;font-weight:650;letter-spacing:-.02em;white-space:nowrap}
+.win{position:absolute;left:50%;top:176px;width:1328px;margin-left:-664px;border:1px solid #3a3a3a;border-radius:14px;overflow:hidden;background:#000;transform-origin:50% 50%}
+.bar{height:40px;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:17px;color:#aaa;background:#0c0c0c;border-bottom:1px solid #2a2a2a}
+.bar img{width:20px}.bar i{margin-left:auto;letter-spacing:14px;font-style:normal}
+.win .shot{display:block;width:100%}
+.stack{position:relative}.stack .shot+.shot{position:absolute;inset:0}
+.ask{position:absolute;left:560px;top:270px;width:800px;padding:56px;border:1px solid #444;border-radius:20px;background:#0c0c0c;text-align:center}
+.ask h2{font-size:42px;font-weight:650}.ask p{margin-top:14px;font-size:26px;color:#999}
+.cells{display:flex;justify-content:center;gap:14px;margin-top:38px}
+.cells b{width:88px;height:108px;border:2px solid #555;border-radius:12px;font-size:64px;line-height:100px}
+.junk{position:absolute;width:560px;padding:22px 26px;background:#fff;color:#000;border-radius:12px;box-shadow:0 14px 50px #000a}
+.junk b{font-size:28px;display:block}.junk span{font-size:23px;color:#555}
+.popup{position:absolute;right:60px;bottom:60px;width:680px;height:344px;padding:26px 32px 32px;border:2px solid #555;background:#000;display:flex;flex-direction:column}
+.popup b{font-size:30px}.popup span{font-size:24px;color:#999}.popup strong{font-size:84px;margin:auto 0;letter-spacing:.04em}
+.popup div{display:flex;gap:16px}.popup div i{font-style:normal;font-size:26px;height:68px;line-height:66px;text-align:center;border:1px solid #555;flex:1}
+.popup div i:first-child{flex:1.8;background:#fff;color:#000}
+.numbers{position:absolute;left:160px;right:160px;top:330px;display:grid;grid-template-columns:repeat(3,1fr);gap:40px;text-align:center}
+.numbers b{display:block;font-size:150px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.numbers span{font-size:32px;color:#aaa}
+.end{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.end img{width:200px}.end h1{font-size:120px;letter-spacing:-.04em;margin-top:30px}.end p{font-size:40px;color:#bbb;margin-top:22px}
+</style>
+<body><script>
+const [lang, root, tray, size] = decodeURIComponent(location.hash.slice(1)).split('|');
+const T = {
+  en: { app: 'Code Catcher', where: 'Your code is in here. Somewhere.', ask: 'Enter the code', sent: 'We sent it to your email', got: 'Caught. Copied. Ctrl+V.', bank: 'Nova Bank', from: 'me@example.com', copied: 'Copied ✓', close: 'Close',
+    codes: 'Codes from every mailbox, one screen', mail: 'Real mail too: threads, files, drafts', fraud: 'Warns you about fakes', clean: 'Newsletters: unsubscribe and sweep away', themes: '20 themes. Black and white by default.',
+    light: 'Light as a feather', tray: 'in memory while it waits', exe: 'the whole program', servers: 'servers between you and your mail', end: 'Windows · macOS · Linux', end2: '9 languages · open source', mb: ' MB', point: '.',
+    junk: [['Super Sale', '70% off everything!'], ['Daily Coupons', 'Your coupon expires today'], ['Travel Deals', 'Fly for almost nothing'], ['Gadget Weekly', '10 gadgets you do not need'], ['Fashion Now', 'We miss you!'], ['Super Sale', 'LAST CHANCE'], ['Newsletter', 'Issue №348'], ['Super Sale', 'Really the last chance'], ['Survey', 'Rate your survey experience'], ['Travel Deals', 'Still thinking?']] },
+  ru: { app: 'Ловец кодов', where: 'Код пришёл. Он где-то здесь.', ask: 'Введите код', sent: 'Мы отправили его вам на почту', got: 'Пойман. Скопирован. Ctrl+V.', bank: 'Нова Банк', from: 'me@example.com', copied: 'Скопировано ✓', close: 'Закрыть',
+    codes: 'Коды всех ящиков на одном экране', mail: 'И обычная почта: переписки, файлы, черновики', fraud: 'Предупреждает о подделках', clean: 'Рассылки: отписаться и убрать', themes: '20 тем. По умолчанию чёрно-белая.',
+    light: 'Почти ничего не весит', tray: 'в памяти, пока ждёт письма', exe: 'вся программа целиком', servers: 'серверов между вами и почтой', end: 'Windows · macOS · Linux', end2: '9 языков · открытый код', mb: ' МБ', point: ',',
+    junk: [['Суперскидки', 'Скидка 70% на всё!'], ['Купоны дня', 'Ваш купон сгорает сегодня'], ['Горящие туры', 'Летите почти даром'], ['Мир гаджетов', '10 ненужных вам гаджетов'], ['Модный дом', 'Мы скучаем!'], ['Суперскидки', 'ПОСЛЕДНИЙ ШАНС'], ['Рассылка', 'Выпуск №348'], ['Суперскидки', 'Точно последний шанс'], ['Опрос', 'Оцените наш опрос'], ['Горящие туры', 'Всё ещё думаете?']] },
+}[lang];
+const THEMES = ['mono', 'paper', 'ocean', 'sakura', 'matrix', 'coffee', 'violet', 'mint'];
+const img = (name) => `<img class="shot" id="s_${name}" src="${root}/${name}.png">`;
+const win = (id, ...shots) => `<div class="win" id="${id}"><div class="bar"><img src="../../assets/icon.png">${T.app}<i>–□×</i></div><div class="stack">${shots.map(img).join('')}</div></div>`;
+const scene = (id, caption, body) => `<section class="scene" id="${id}"><div class="caption">${caption}</div>${body}</section>`;
+document.body.innerHTML = scene('a', T.where, `<div class="ask"><h2>${T.ask}</h2><p>${T.sent} · <span id="clock"></span></p><div class="cells">${'<b></b>'.repeat(6)}</div></div>`
+    + T.junk.map(([a, b]) => `<div class="junk"><b>${a}</b><span>${b}</span></div>`).join('')
+    + `<div class="popup"><b>${T.bank}</b><span>${T.from}</span><strong>481516</strong><div><i>${T.copied}</i><i>${T.close}</i></div></div>`)
+  + scene('b', T.codes, win('w1', 'codes')) + scene('c', T.mail, win('w2', 'letter', 'thread')) + scene('d', T.fraud, win('w3', 'fraud'))
+  + scene('e', T.clean, win('w4', 'clean')) + scene('f', T.themes, win('w5', ...THEMES.map((x) => 'theme_' + x)))
+  + scene('g', T.light, `<div class="numbers"><div><b id="n1"></b><span>${T.tray}</span></div><div><b id="n2"></b><span>${T.exe}</span></div><div><b id="n3"></b><span>${T.servers}</span></div></div>`)
+  + `<section class="scene end" id="h"><img src="../../assets/icon.png"><h1>${T.app}</h1><p>${T.end}</p><p>${T.end2}</p></section>`;
+const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
+const clamp = (x) => Math.max(0, Math.min(1, x)), out = (x) => 1 - (1 - clamp(x)) ** 4, smooth = (x) => (x = clamp(x), x * x * (3 - 2 * x));
+const spring = (x) => (x <= 0 ? 0 : 1 - Math.exp(-7 * x) * Math.cos(9 * x));
+// начало каждой сцены, в секундах: музыка 120 ударов в минуту, доля полсекунды
+const AT = { a: 0, b: 10, c: 14, d: 19, e: 23, f: 27, g: 32, h: 37 }, END = 42, KEYS = Object.keys(AT);
+const spots = T.junk.map((_, i) => [[260, 200], [1080, 640], [980, 180], [220, 700], [640, 520], [1160, 400], [180, 440], [700, 260], [1000, 540], [540, 380]][i]);
+window.duration = END;
+window.frame = (t) => {
+  for (const [i, key] of KEYS.entries()) {
+    const on = t >= AT[key] && t < (AT[KEYS[i + 1]] ?? END);
+    $('#' + key).style.visibility = on ? 'visible' : 'hidden';
+    if (!on) continue;
+    const x = t - AT[key], caption = $(`#${key} .caption`);
+    if (caption && key !== 'a') { caption.style.opacity = out(x / .5); caption.style.transform = `translateY(${(1 - out(x / .5)) * 26}px)`; }
+  }
+  if (t < AT.b) {
+    const blow = t - 5, caption = $('#a .caption');
+    caption.textContent = blow < .4 ? T.where : T.got;
+    const c = blow < .4 ? clamp((t - 1.5) / .4) * (1 - clamp(blow / .3)) : out((blow - .4) / .4);
+    caption.style.opacity = c;
+    $('#clock').textContent = '0:' + String(Math.max(0, 59 - Math.floor(t * 4))).padStart(2, '0');
+    $('.ask').style.transform = `scale(${.92 + .08 * out(t / .6)}) translateX(${t > 2 && t < 5 ? Math.sin(t * 40) * 3 : 0}px)`;
+    $('.ask').style.opacity = out(t / .5);
+    $$('.junk').forEach((node, i) => {
+      const s = spring((t - 1.5 - i * .3) * 1.4), away = clamp((blow - i * .02) / .45) ** 2, turn = ((i * 37) % 19) - 9, side = i % 2 ? 1 : -1;
+      node.style.opacity = t > 1.5 + i * .3 ? 1 : 0;
+      node.style.left = spots[i][0] + side * away * 2000 + 'px';
+      node.style.top = spots[i][1] - (1 - s) * 700 - away * 300 + 'px';
+      node.style.transform = `rotate(${turn + away * side * 60}deg)`;
+    });
+    const p = spring((t - 5.5) * 1.5) * (1 - out((t - 9.5) / .4));
+    $('.popup').style.transform = `translateX(${(1 - p) * 800}px)`;
+    $$('.cells b').forEach((node, i) => {
+      const at = 7.5 + i * .125, k = clamp((t - at) / .18);
+      node.textContent = t >= at ? '481516'[i] : '';
+      node.style.borderColor = t >= at ? '#fff' : i === 0 && Math.floor(t * 2) % 2 === 0 ? '#ccc' : '#555';
+      node.style.transform = `scale(${t >= at ? 1 + .22 * Math.sin(k * Math.PI) : 1})`;
+      node.style.background = t >= 8.5 ? '#fff' : 'none';
+      node.style.color = t >= 8.5 ? '#000' : '#fff';
+    });
+  }
+  const enter = (id, from) => { const x = t - from, s = out(x / .7); $(id).style.opacity = s; return { x, s }; };
+  const place = (id, s, zoom = 1, ox = 50, oy = 50) => { $(id).style.transformOrigin = `${ox}% ${oy}%`; $(id).style.transform = `translateY(${(1 - s) * 160}px) scale(${zoom})`; };
+  if (t >= AT.b && t < AT.c) { const { x, s } = enter('#w1', AT.b); place('#w1', s, 1 + .1 * smooth((x - 1) / 2.5), 50, 12); }
+  if (t >= AT.c && t < AT.d) { const { x, s } = enter('#w2', AT.c); place('#w2', s, 1 + .05 * smooth(x / 5), 60, 30); $('#s_thread').style.opacity = smooth((x - 2.5) / .3); }
+  if (t >= AT.d && t < AT.e) { const { x, s } = enter('#w3', AT.d); place('#w3', s, 1 + .24 * smooth((x - .8) / 1.4), 92, 0); }
+  if (t >= AT.e && t < AT.f) { const { x, s } = enter('#w4', AT.e); place('#w4', s, 1 + .1 * smooth((x - .8) / 2.5), 50, 14); }
+  if (t >= AT.f && t < AT.g) {
+    const { x, s } = enter('#w5', AT.f), n = Math.min(THEMES.length - 1, Math.max(0, Math.floor((x - .5) / .5)));
+    place('#w5', s, 1 + .025 * Math.exp(-6 * ((x - .5) % .5)) * (x > .5 && n < 7 ? 1 : 0));
+    THEMES.forEach((name, i) => { $('#s_theme_' + name).style.opacity = i <= n ? 1 : 0; });
+  }
+  if (t >= AT.g && t < AT.h) {
+    const x = t - AT.g, show = (v, d) => v.toFixed(d).replace('.', T.point);
+    $$('.numbers > div').forEach((node, i) => { const s = out((x - i * .5) / .6); node.style.opacity = s; node.style.transform = `translateY(${(1 - s) * 80}px)`; });
+    $('#n1').textContent = show(+tray * out(x / 1.2), tray.includes('.') ? 1 : 0) + T.mb;
+    $('#n2').textContent = show(+size * out((x - .5) / 1.2), 1) + T.mb;
+    $('#n3').textContent = '0';
+  }
+  if (t >= AT.h) {
+    const x = t - AT.h;
+    [['img', 0], ['h1', .25], ['p', .5], ['p:last-child', .75]].forEach(([q, d]) => { const n = $('#h ' + q), s = q === 'img' ? spring((x - d) * 1.4) : out((x - d) / .5); n.style.opacity = clamp(s) * (1 - clamp((t - END + .5) / .5)); n.style.transform = q === 'img' ? `scale(${s})` : `translateY(${(1 - s) * 40}px)`; });
+  }
+};
+frame(0);
+</script>

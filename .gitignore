@@ -1,0 +1,8 @@
+/target
+/dist
+__pycache__/
+# личные данные, если папку данных завели рядом
+accounts.json
+settings.json
+*.key
+cache/

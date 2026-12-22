@@ -1,0 +1,73 @@
+[package]
+name = "codecatcher"
+version = "1.0.0"
+edition = "2021"
+description = "Ловец кодов: копирует коды подтверждения из почты"
+default-run = "codecatcher"
+
+[features]
+# Только для проверки на поддельном ящике: доверяет сертификату из CODECATCHER_CA
+# и не открывает браузер и проводник. В обычную сборку не входит.
+fake = []
+
+[dependencies]
+base64 = "0.23"
+flate2 = "1"
+htmlize = { version = "1.1", default-features = false, features = ["unescape"] }
+mail-parser = { version = "1", features = ["full_encoding"] }
+regex = { version = "1", default-features = false, features = ["std", "unicode-case", "unicode-perl"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.11"
+tao = { version = "0.38", default-features = false, features = ["rwh_06"] }
+wry = { version = "0.58", default-features = false, features = ["os-webview", "x11", "linux-body"] }
+aes-gcm = "0.11.1"
+pbkdf2 = "0.13.0"
+getrandom = "0.4.4"
+
+[target.'cfg(windows)'.dependencies]
+schannel = "0.1"
+windows = { version = "0.62", features = [
+    "Foundation", "Security_Credentials_UI", "Win32_Foundation", "Win32_System_Com", "Win32_System_WinRT", "Win32_UI_Shell",
+    "Win32_UI_Shell_Common", "Win32_Storage_FileSystem",
+] }
+windows-future = "0.3"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Networking_WinHttp",
+    "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Memory",
+    "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading",
+    "Win32_System_Time", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
+] }
+
+[target."cfg(unix)".dependencies]
+arboard = { version = "3.7.0", default-features = false, features = ["wayland-data-control"] }
+enigo = { version = "0.6.1", default-features = false, features = ["x11rb"] }
+global-hotkey = "0.11.0"
+libc = "0.2.192"
+native-tls = "0.2.18"
+tray-icon = "0.28.0"
+ureq = { version = "3.6.0", default-features = false, features = ["native-tls"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = { version = "0.13", features = ["screensaver"] }
+
+[build-dependencies]
+flate2 = "1"
+winresource = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+# для проверок окна: собирается быстро, ведёт себя так же
+[profile.quick]
+inherits = "release"
+lto = false
+codegen-units = 16
+
+# тесты собираются быстрее, чужие библиотеки всё равно с оптимизацией
+[profile.dev.package."*"]
+opt-level = 1
+debug = false
