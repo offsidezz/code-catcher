@@ -96,10 +96,10 @@ pub fn uninstall(folder: &Path) {
         shortcuts(&name).iter().for_each(|path| _ = std::fs::remove_file(path));
     }
     registry_delete_tree(UNINSTALL);
+    sys::message_box(&format!("{}\n{}", tr("Программа удалена. Настройки лежат здесь:"), folder.display()));
     let home = home();
-    // сам себя файл удалить не может: это сделает cmd, когда мы выйдем
+    // сам себя файл удалить не может: это сделает cmd, когда мы выйдем. Поэтому после окна: пока оно открыто, файл занят
     use std::os::windows::process::CommandExt;
     let line = format!("/c ping -n 3 127.0.0.1 >nul & del /q \"{0}\\{EXE}\" & rmdir \"{0}\"", home.display());
     let _ = Command::new("cmd").raw_arg(line).creation_flags(0x0800_0000).spawn();
-    sys::message_box(&format!("{}\n{}", tr("Программа удалена. Настройки лежат здесь:"), folder.display()));
 }
