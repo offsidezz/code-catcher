@@ -382,7 +382,8 @@ impl Browser {
         let sign = if on { '+' } else { '-' };
         self.run(|conn| {
             select(conn, folder, false)?;
-            conn.command(&format!("UID STORE {} {sign}FLAGS.SILENT ({flag})", join(uids)), None).map(|_| ())
+            let done = conn.command(&format!("UID STORE {} {sign}FLAGS.SILENT ({flag})", join(uids)), None)?.0;
+            if done { Ok(()) } else { Err(Error::text("почта не дала поменять пометку")) }
         })
     }
 

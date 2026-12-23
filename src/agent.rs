@@ -231,6 +231,13 @@ impl Agent {
         // файл на миг занят другим процессом: лучше оставить слежение как есть, чем бросить все ящики
         let Ok(mut active) = self.accounts.load() else { return };
         self.codes.lock().unwrap().retain(|row| active.iter().any(|a| a.watch() && row["account"] == a.address()));
+        // письма удалённого ящика больше не напоминают о себе
+        let lost = |row: &Value| !active.iter().any(|a| row["account"] == a.address());
+        for key in ["snoozed", "letters"] {
+            if self.load_later(key).as_array().is_some_and(|rows| rows.iter().any(lost)) {
+                self.change_list(key, |rows| rows.retain(|row| !lost(row)));
+            }
+        }
         let mut watchers = self.watchers.lock().unwrap();
         let on = text(settings, "mode") == "auto" && !flag(settings, "paused");
         // без уведомлений за ящиком следим, только если письма надо раскладывать по папкам
@@ -421,7 +428,7 @@ impl Agent {
                 "folder": item.folder, "uid": item.uid, "message_id": item.message_id, "warning": item.warning, "ask": strange,
                 "received": item.received, "until": item.received + life,
             });
-            codes.push(row.clone());
+            codes.insert(0, row.clone()); // при одинаковом времени сверху остаётся пришедший позже
             codes.sort_by_key(|row| std::cmp::Reverse(row["received"].as_i64()));
             codes.truncate(50);
         }

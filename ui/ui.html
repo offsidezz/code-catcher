@@ -8,65 +8,70 @@
 </head>
 <body>
 <header>
-  <span class="brand">Ловец кодов</span>
+  <div class="brand" data-icon="codes"><span>Ловец кодов</span></div>
   <div id="picker">
     <button type="button" id="pickerButton" aria-haspopup="listbox" aria-expanded="false"></button>
     <div id="pickerList" role="listbox" hidden></div>
   </div>
   <nav role="tablist">
-    <button role="tab" data-tab="mail" aria-selected="true">Почта</button>
-    <button role="tab" data-tab="codes" aria-selected="false">Коды</button>
-    <button role="tab" data-tab="boxes" aria-selected="false">Ящики</button>
-    <button role="tab" data-tab="clean" aria-selected="false">Рассылки</button>
-    <button role="tab" data-tab="look" aria-selected="false">Оформление</button>
-    <button role="tab" data-tab="settings" aria-selected="false">Настройки</button>
+    <button role="tab" data-tab="mail" data-icon="mail" aria-selected="true"><span>Почта</span></button>
+    <button role="tab" data-tab="codes" data-icon="codes" aria-selected="false"><span>Коды</span></button>
+    <button role="tab" data-tab="boxes" data-icon="boxes" aria-selected="false"><span>Ящики</span></button>
+    <button role="tab" data-tab="clean" data-icon="clean" aria-selected="false"><span>Рассылки</span></button>
+    <button role="tab" data-tab="look" data-icon="look" aria-selected="false"><span>Оформление</span></button>
+    <button role="tab" data-tab="settings" data-icon="settings" aria-selected="false"><span>Настройки</span></button>
   </nav>
 </header>
 
 <main>
   <section id="mail" class="mail">
     <aside>
-      <button class="btn solid" id="write">Написать</button>
+      <button class="btn solid" id="write" data-icon="drafts"><span>Написать</span></button>
       <div id="folders"></div>
     </aside>
 
     <div class="pane" id="listPane">
       <div class="toolbar">
-        <input type="checkbox" class="check" id="selectAll" aria-label="Выбрать все">
-        <button class="btn small" id="reload">Обновить</button>
-        <span id="bulk" hidden>
-          <button class="btn small" data-bulk="read">Прочитано</button>
-          <button class="btn small" data-bulk="unread">Не прочитано</button>
-          <button class="btn small" data-bulk="junk">В спам</button>
-          <button class="btn small" data-bulk="inbox">Во входящие</button>
-          <button class="btn small" data-bulk="trash">В корзину</button>
-        </span>
         <input type="search" id="search" placeholder="Поиск, Enter: по всей почте" aria-label="Поиск">
-        <label class="inline">По <select id="pageSize"><option>10</option><option>50</option><option>100</option></select></label>
+        <button class="btn ic" id="reload" data-icon="reload" title="Обновить" aria-label="Обновить"></button>
       </div>
-      <div class="chips filters" id="filters">
-        <button class="btn small" data-filter="unseen" aria-pressed="false">Непрочитанные</button>
-        <button class="btn small" data-filter="files" aria-pressed="false">С вложениями</button>
-        <button class="btn small" data-filter="week" aria-pressed="false">За неделю</button>
+      <div class="pickbar">
+        <input type="checkbox" class="check" id="selectAll" aria-label="Выбрать все">
+        <div class="chips" id="filters">
+          <button class="btn small" data-filter="unseen" aria-pressed="false">Непрочитанные</button>
+          <button class="btn small" data-filter="files" aria-pressed="false">С вложениями</button>
+          <button class="btn small" data-filter="week" aria-pressed="false">За неделю</button>
+        </div>
+        <span id="bulk" hidden>
+          <span id="bulkCount" role="status"></span>
+          <button class="btn ic" data-bulk="read" data-icon="read" title="Прочитано" aria-label="Прочитано"></button>
+          <button class="btn ic" data-bulk="unread" data-icon="mail" title="Не прочитано" aria-label="Не прочитано"></button>
+          <button class="btn ic" data-bulk="inbox" data-icon="boxes" title="Во входящие" aria-label="Во входящие"></button>
+          <button class="btn ic" data-bulk="junk" data-icon="junk" title="В спам" aria-label="В спам"></button>
+          <button class="btn ic" data-bulk="trash" data-icon="trash" title="В корзину" aria-label="В корзину"></button>
+        </span>
       </div>
       <div id="rows"></div>
       <div class="more">
-        <button class="btn" id="more" hidden>Показать ещё</button>
         <span class="sub" id="listStatus" role="status"></span>
+        <button class="btn small" id="more" hidden>Показать ещё</button>
+        <label class="inline">По <select id="pageSize"><option>10</option><option>50</option><option>100</option></select></label>
       </div>
     </div>
 
     <div class="pane reader" id="readPane">
-      <p class="placeholder">Выберите письмо<span class="sub">Стрелки листают, Delete убирает в корзину, Esc закрывает</span></p>
+      <p class="placeholder" data-icon="mail">Выберите письмо<span class="sub">Стрелки листают, Delete убирает в корзину, Esc закрывает</span></p>
       <div class="toolbar">
-        <button class="btn small" id="back">← Назад</button>
-        <button class="btn small" id="reply">Ответить</button>
-        <button class="btn small" id="replyAll" hidden>Ответить всем</button>
-        <button class="btn small" id="forward" hidden>Переслать</button>
-        <button class="btn small" id="toJunk">В спам</button>
-        <button class="btn small" id="toTrash">В корзину</button>
-        <select id="later" aria-label="Отложить письмо"></select>
-        <select id="moreActions" aria-label="Другие действия"></select>
+        <button class="btn ic" id="back" data-icon="back" title="Назад" aria-label="Назад"></button>
+        <button class="btn ic" id="reply" data-icon="reply" title="Ответить" aria-label="Ответить"></button>
+        <button class="btn ic" id="replyAll" data-icon="replyall" title="Ответить всем" aria-label="Ответить всем" hidden></button>
+        <button class="btn ic" id="forward" data-icon="forward" title="Переслать" aria-label="Переслать" hidden></button>
+        <span class="gapline"></span>
+        <button class="btn ic" id="toJunk" data-icon="junk" title="В спам" aria-label="В спам"></button>
+        <button class="btn ic" id="toTrash" data-icon="trash" title="В корзину" aria-label="В корзину"></button>
+        <span class="picon" data-icon="clock" title="Отложить письмо"><select id="later" aria-label="Отложить письмо"></select></span>
+        <span class="picon" data-icon="more" title="Другие действия"><select id="moreActions" aria-label="Другие действия"></select></span>
+        <button class="btn ic" id="dim" data-icon="moon" title="Тёмный фон письма" aria-label="Тёмный фон письма" aria-pressed="false" hidden></button>
         <button class="btn small" id="translate">Перевести</button>
         <button class="btn small" id="summary" hidden>Кратко</button>
         <button class="btn small" id="showImages" hidden>Показать картинки</button>
@@ -155,11 +160,10 @@
   </section>
 
   <section id="look" class="page" hidden>
-    <h2>Вид</h2>
-    <div id="designs" class="chips"></div>
-    <h2>Цвета</h2>
-    <div id="themes" class="swatches"></div>
-    <h2>Своя тема</h2>
+    <div class="setgroup"><h2>Вид</h2><div id="designs" class="picks"></div></div>
+    <div class="setgroup"><h2>Фон</h2><div id="backdrops" class="picks"></div></div>
+    <div class="setgroup"><h2>Цвета</h2><div id="themes"></div></div>
+    <div class="setgroup"><h2>Своя тема</h2>
     <form id="themeForm">
       <label class="field">Фон<input type="color" data-color="bg"></label>
       <label class="field">Панели<input type="color" data-color="surface"></label>
@@ -172,7 +176,7 @@
       </div>
       <label class="field wide">Вставить тему по коду<input type="text" id="themeImport" autocomplete="off"></label>
       <div class="actions wide"><button class="btn" type="button" id="themeLoad">Применить код</button><span id="themeMessage" role="status"></span></div>
-    </form>
+    </form></div>
   </section>
 
   <section id="settings" class="page" hidden>
@@ -218,6 +222,7 @@
     <div class="row"><span class="grow">Всегда показывать картинки от<span class="sub">Добавляется кнопкой в письме, когда показ для всех выключен</span></span><div class="chips" data-removable="image_senders"></div></div>
     <div class="row"><span class="grow">Сообщать о письмах от<span class="sub">Адрес, домен или имя. Окошко покажет отправителя и тему</span></span><div class="chips"><div class="chips" data-removable="people"></div><form id="peopleForm" class="line"><input type="text" id="peopleNew" placeholder="mama@mail.ru" aria-label="Важный человек"><button class="btn small">Добавить</button></form></div></div>
     <label class="row"><span class="grow">Проверять письма на обман<span class="sub">Предупредит, если имя известного сервиса, а адрес чужой</span></span><input type="checkbox" class="switch" data-key="check_fraud"></label>
+    <label class="row"><span class="grow">Тёмный фон писем в тёмной теме<span class="sub">Белые письма не слепят. В самом письме это переключает луна</span></span><input type="checkbox" class="switch" data-key="dark_letters"></label>
     <label class="row"><span class="grow">Собирать переписку в цепочки</span><input type="checkbox" class="switch" data-key="threads"></label>
     <label class="row"><span class="grow">Сколько секунд можно отменить отправку и удаление<span class="sub">0: без отмены</span></span><input type="number" min="0" max="30" data-key="undo_seconds"></label>
     <label class="row"><span class="grow">Хранить открытые письма на этом компьютере<span class="sub">Список виден сразу и без интернета. Файлы зашифрованы. <span id="cacheSize"></span></span></span><input type="checkbox" class="switch" data-key="offline"></label>
@@ -313,6 +318,7 @@
 <script src="lang.js"></script>
 <script src="translate.js"></script>
 <script src="ui.js"></script>
+<script src="look.js"></script>
 <script src="compose.js"></script>
 <script src="more.js"></script>
 </body>

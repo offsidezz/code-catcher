@@ -122,7 +122,10 @@ const toBase64 = (file) => new Promise((resolve, reject) => {
 async function attach(files) {
   const size = [...files].reduce((sum, file) => sum + file.size, 0) + draftFiles.reduce((sum, file) => sum + file.data.length * 0.75, 0);
   if (size > 25 * 1048576) { $('composeStatus').textContent = 'Вложения больше 25 МБ: почта такое не примет'; return; }
-  for (const file of files) draftFiles.push({ name: file.name, data: await toBase64(file) });
+  const current = draft;
+  const ready = await Promise.all([...files].map(async (file) => ({ name: file.name, data: await toBase64(file) })));
+  if (!current || draft !== current) return;  // письмо уже свернули
+  draftFiles.push(...ready);
   draft.filesChanged = true;
   drawDraftFiles();
   touchDraft();
@@ -131,17 +134,18 @@ async function attach(files) {
 let sending = false;  // второе нажатие, пока первое сохраняет черновик, отправило бы письмо дважды
 async function sendDraft() {
   if (!draft || sending) return;
+  const current = draft;  // пока черновик сохраняется, окно могут свернуть
   const form = readForm();
   if (![form.to, form.cc, form.bcc].some((line) => line.trim())) { $('composeStatus').textContent = 'Напишите, кому письмо'; return; }
   if (!form.text.trim() && !draftFiles.length && !draft.forward) { $('composeStatus').textContent = 'Напишите текст'; return; }
-  draft.filesChanged = draft.filesChanged || !!draftFiles.length;
+  const files = draftFiles;
+  draft.filesChanged = draft.filesChanged || !!files.length;
   draft.clean = '';
   sending = true;
   try { await saveDraft(); } finally { sending = false; }  // пока письмо не ушло, оно лежит в черновиках
-  const letter = { ...draft, ...form, files: draftFiles };
-  letter.text = form.noQuote || !draft.quote ? form.text : `${form.text}\n\n${draft.quote}`;
-  const saved = { ...draft, ...form };
-  const files = draftFiles;
+  const letter = { ...current, ...form, files };
+  letter.text = form.noQuote || !current.quote ? form.text : `${form.text}\n\n${current.quote}`;
+  const saved = { ...current, ...form };
   $('compose').hidden = true;
   draft = null;
   later('Письмо отправится через несколько секунд', async () => {

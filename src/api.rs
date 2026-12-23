@@ -732,7 +732,7 @@ impl Api {
     fn lock_state(&self) -> Result<Value> {
         let settings = config::load(&self.folder);
         lang::set(&lang::choose(&settings));
-        let look = ["colors", "font_size", "design", "compact", "split_view", "show_checks", "show_stars", "show_time"];
+        let look = ["colors", "font_size", "design", "backdrop", "compact", "split_view", "show_checks", "show_stars", "show_time"];
         let look: serde_json::Map<String, Value> = look.iter().map(|k| (k.to_string(), settings[*k].clone())).collect();
         Ok(json!({"ok": true, "locked": self.locked.load(Ordering::SeqCst), "kind": settings["lock"], "look": look,
                   "language": lang::choose(&settings)}))

@@ -69,7 +69,7 @@ Almost all of the window memory is the Edge engine, and it depends on the video 
 - A short summary of a letter with Claude and your own API key. Off until you add the key.
 
 **Look**
-- Black and white by default, 5 layouts, 20 themes, your own colours. Sections, folders and buttons you do not need can be switched off.
+- Black-and-white glass by default, 8 styles, 40 themes, 6 backgrounds, your own colours. White letters turn dark in a dark theme. Sections, folders and buttons you do not need can be switched off.
 - English, Русский, Українська, Español, Português, Deutsch, Français, Türkçe, 中文.
 
 ![Themes](docs/themes.png)

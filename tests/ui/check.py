@@ -111,7 +111,7 @@ env = dict(os.environ, CODECATCHER_DATA=str(data), CODECATCHER_CA=str(root / "ca
            CODECATCHER_OAUTH=WEB + "/oauth", CODECATCHER_OAUTH_HOST="localhost", CODECATCHER_DEEPL=WEB + "/deepl",
            CODECATCHER_AI=WEB + "/ai", CODECATCHER_UPDATE=WEB + "/update",
            WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222")
-settings = {"auto_copy": False, "sound": False, "interval": 1, "undo_seconds": 1, "language": "ru", "hotkey": "Ctrl+Alt+F11", "popup_seconds": 3, "popup_corner": "tl"}
+settings = {"auto_copy": False, "sound": False, "ask_me": False, "interval": 1, "undo_seconds": 1, "language": "ru", "hotkey": "Ctrl+Alt+F11", "popup_seconds": 3, "popup_corner": "tl"}
 (data / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
 ctypes.windll.shcore.SetProcessDpiAwareness(2)
 saved_clipboard = clipboard()
@@ -413,6 +413,59 @@ def _():
     until(lambda: "\\Seen" in flags("one@test.local")[uid])
 
 
+@check("«Выбрать все» не трогает письма, скрытые поиском")
+def _():
+    kept = len(flags("one@test.local"))
+    trashed = len(flags("one@test.local", "Trash"))
+    page.check("#selectAll")
+    page.fill("#search", "письмо 24")
+    until(lambda: rows.count() == 1)
+    says("#bulkCount", "Выбрано: 1")
+    page.uncheck("#selectAll")
+    page.check("#selectAll")
+    page.click("[data-bulk=trash]")
+    page.fill("#search", "")
+    until(lambda: len(flags("one@test.local", "Trash")) == trashed + 1)
+    time.sleep(0.5)
+    assert len(flags("one@test.local")) == kept - 1, "убралось лишнее"
+    page.click("#folders .folder:has-text('Корзина')")
+    rows.filter(has_text="письмо 24").locator(".check").check()
+    page.click("[data-bulk=inbox]")
+    until(lambda: len(flags("one@test.local")) == kept)
+    page.click("#folders .folder:has-text('Входящие')")
+    says("#listStatus", "10 из")
+
+
+@check("список почт поверх панелей, Esc закрывает только его")
+def _():
+    rows.first.click()
+    page.wait_for_function("opened && opened.message")
+    page.click("#pickerButton")
+    covered = page.evaluate("""() => [...document.querySelectorAll('#pickerList .option, #pickerList .bell')].filter((node) => {
+        const box = node.getBoundingClientRect(); const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return !node.contains(top); }).length""")
+    assert covered == 0, f"закрыто кнопок: {covered}"
+    page.keyboard.press("Escape")
+    assert not page.locator("#pickerList").is_visible() and page.evaluate("!!opened")
+    page.keyboard.press("Escape")
+    page.wait_for_function("!opened")
+
+
+@check("письмо в тёмной теме: луна, свои цвета и простой текст читаются")
+def _():
+    open_letter("Weekly digest")
+    until(lambda: page.evaluate("$('body').contentDocument.documentElement.classList.contains('dim')"))
+    page.click("#dim")
+    assert not page.evaluate("$('body').contentDocument.documentElement.classList.contains('dim')")
+    open_letter("Счёт за декабрь")
+    assert not page.locator("#dim").is_visible()
+    until(lambda: page.evaluate("$('body').contentDocument.body.textContent.includes('Во вложении')"))
+    from PIL import Image
+    page.locator("#body").screenshot(path=root / "plain.png")
+    assert max(Image.open(root / "plain.png").convert("L").getpixel((300, 200)), 0) < 90, "простое письмо должно быть на тёмном"
+    page.keyboard.press("Escape")
+
+
 @check("стрелки, Delete в корзину, Esc")
 def _():
     page.focus("#rows .letter:nth-child(1)")
@@ -538,11 +591,23 @@ def _():
     until(lambda: windows(cls="CodeCatcherPopup"), 3)
 
 
+@check("поиск по настройкам и переход к разделу")
+def _():
+    page.fill("#setSearch", "звук, когда")
+    until(lambda: page.locator("#settings .row:visible").count() == 1)
+    page.fill("#setSearch", "")
+    page.click(".setnav .folder:has-text('Программа')")
+    until(lambda: page.evaluate("$('settings').scrollTop") > 500)
+    assert page.locator(".setnav [aria-current=true]").inner_text() == "Программа"
+
+
 @check("оформление: вид, тема, своя тема, код темы")
 def _():
     tab("look")
     page.click("#designs button:has-text('Терминал')")
     page.click("#themes button:has-text('Матрица')")
+    page.click("#backdrops button:has-text('Сетка')")
+    until(lambda: setting("backdrop") == "grid")
     until(lambda: setting("theme") == "matrix" and setting("design") == "terminal")
     page.fill("#themeImport", "theme:#102030#203040#ffffff#ff8800")
     page.fill("#themeName", "Проба")
@@ -1070,6 +1135,26 @@ def _():
     until(lambda: not ctypes.windll.user32.IsWindowVisible(handle))
     subprocess.run([exe], env=env, timeout=10)
     until(lambda: ctypes.windll.user32.IsWindowVisible(handle), 3)
+
+
+@check("замок не мешает отложенной отправке")
+def _():
+    page.evaluate("api().set_settings({undo_seconds: 20})")
+    page.wait_for_function("state.settings.undo_seconds === 20")
+    page.evaluate("api().lock_set('password', '1234', '')")
+    until(lambda: setting("lock") == "password")
+    before = len(web("/mail")["sent"])
+    page.evaluate("openCompose({ account: 'one@test.local', to: 'bob@example.com', subject: 'Перед уходом', text: 'Привет' })")
+    page.click("#composeSend")
+    page.wait_for_function("pending")
+    close_window()
+    until(lambda: len(web("/mail")["sent"]) == before + 1, 10)
+    page.wait_for_function("!$('lock').hidden")
+    subprocess.run([exe], env=env, timeout=10)
+    page.fill("#lockPassword", "1234")
+    page.click("#lockOpen")
+    page.wait_for_function("$('lock').hidden")
+    assert page.evaluate("api().lock_set('none', '', '1234')")["ok"]
 
 
 @check("выход закрывает всё")

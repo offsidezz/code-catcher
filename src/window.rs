@@ -176,13 +176,14 @@ pub fn run(folder: &Path) {
     });
 
     let folder = folder.to_path_buf();
-    let mut leaving = false;
+    let (mut leaving, mut hidden) = (false, false);
     events.run(move |event, _, flow| {
         match event {
             // крестик: либо сразу выйти, либо спрятаться на заданные минуты
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
                 // недописанные секунды «Отменить» прошли: доводим отправку и удаление до конца
                 window.set_visible(false);
+                hidden = true;
                 let _ = view.evaluate_script("window.flushPending ? flushPending() : window.pywebview.api.bye()");
                 match number(&config::load(&folder), "keep_minutes") {
                     0 => {
@@ -190,14 +191,18 @@ pub fn run(folder: &Path) {
                         *flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_secs(30));
                     }
                     minutes => {
-                        locker.lock_again();
                         *flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_secs(minutes * 60));
                     }
                 }
             }
             Event::NewEvents(StartCause::ResumeTimeReached { .. }) => *flow = ControlFlow::Exit,
             Event::UserEvent(Do::Leave) if leaving => *flow = ControlFlow::Exit,
+            // замок только после того, как отложенная отправка и черновик ушли: запертому окну в них откажут
+            Event::UserEvent(Do::Leave) if hidden => locker.lock_again(),
             Event::UserEvent(Do::Show) => {
+                if std::mem::take(&mut hidden) {
+                    locker.lock_again();
+                }
                 leaving = false;
                 *flow = ControlFlow::Wait;
                 window.set_visible(true);

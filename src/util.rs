@@ -18,7 +18,8 @@ pub fn now() -> f64 {
 
 /// Записать файл целиком или не трогать старый.
 pub fn write_atomic(path: &Path, data: &[u8]) -> std::io::Result<()> {
-    let tmp = path.with_extension("tmp");
+    // у фона и окна свои временные файлы: иначе один подменил бы недописанное другим
+    let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
     std::fs::write(&tmp, data)?;
     // файл на миг может держать антивирус или соседний процесс
     for _ in 0..20 {

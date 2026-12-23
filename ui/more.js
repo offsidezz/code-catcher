@@ -171,7 +171,6 @@ async function drawThread(token) {
   summary.textContent = `Вся переписка, писем: ${result.items.length}`;
   list.replaceChildren(...result.items.map((mate) => {
     const row = button('', 'letter', () => openLetter({ ...mate, account: item.account }));
-    row.style.cssText = 'width:100%;background:none;border:0;text-align:left;font:inherit';
     if (mate.message_id === item.message_id) row.classList.add('unread');
     row.append(el('span', 'who', mate.sender), el('span', 'subject', mate.subject), el('time', '', mate.date ? when(mate.date) : ''));
     return row;
@@ -344,7 +343,7 @@ async function loadOwn(folder, request) {
     items = (state.snoozed || []).filter((m) => isMany(box.account) || m.account === box.account);
   }
   if (request !== box.request) return;
-  Object.assign(box, { items, total: items.length, left: 0 });
+  Object.assign(box, { items, total: items.length, left: 0, busy: false });
   $('more').disabled = false;
   drawRows();
 }
@@ -652,9 +651,10 @@ const WELCOME = [
     const languages = choices(state.languages.map((code) => [code, own(code)]), 'language', () => { sessionStorage.setItem('welcome', '0'); location.reload(); });
     languages.classList.add('raw');
     if (state.settings.language === 'auto') [...languages.children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === state.language)));
-    const looks = ['mono', 'paper', 'graphite', 'ocean', 'forest', 'cherry'].map((id) => THEMES.find((x) => x.id === id));
+    const looks = ['mono', 'graphite', 'ocean', 'violet', 'forest', 'cherry', 'paper', 'sakura'].map((id) => THEMES.find((x) => x.id === id));
     return [el('h1', '', 'Коды из писем копируются сами'), el('p', '', 'Настроим за минуту. Всё это потом можно поменять.'),
-      el('strong', '', 'Язык'), languages, el('strong', '', 'Цвета'), choices(looks.map((x) => [x.id, x.name, { colors: x.colors }]), 'theme')];
+      el('strong', '', 'Язык'), languages, el('strong', '', 'Вид'), choices(DESIGNS.slice(0, 5), 'design'),
+      el('strong', '', 'Цвета'), choices(looks.map((x) => [x.id, x.name, { colors: x.colors }]), 'theme')];
   },
   () => [el('h1', '', 'Что делать, когда пришёл код'),
     toggleRow('Копировать код сразу', 'Остаётся нажать Ctrl+V', 'auto_copy'), toggleRow('Показать окошко в углу', '', 'popup'), toggleRow('Со звуком', '', 'sound'),
@@ -717,7 +717,7 @@ async function begin() {
   while (!(window.pywebview && window.pywebview.api && window.pywebview.api.state)) await new Promise((done) => setTimeout(done, 50));
   const { look, language } = await api().lock_state();
   await setLanguage(language);
-  if (look) { const { bg, surface, text, accent } = look.colors; Object.entries({ bg, surface, text, accent }).forEach(([k, v]) => document.documentElement.style.setProperty(`--${k}`, v)); }
+  if (look) applyColors(look);
   await begin();
   setInterval(refresh, 1500);
 })();

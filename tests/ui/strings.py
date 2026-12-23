@@ -100,7 +100,7 @@ def rust(code):
 
 
 Page().feed((root / "ui/ui.html").read_text("utf-8"))
-for name in ("ui", "compose", "more", "translate"):
+for name in ("ui", "look", "compose", "more", "translate"):
     script((root / f"ui/{name}.js").read_text("utf-8"))
 for name in ("api", "agent", "ai", "accounts", "browse", "clues", "config", "error", "feed", "http", "imap", "mail", "oauth", "providers", "send", "setup",
              "sys", "translate", "update", "util", "vault", "win", "window"):

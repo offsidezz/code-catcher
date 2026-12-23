@@ -26,7 +26,7 @@ pub fn defaults() -> Settings {
         "hidden_tabs": [], "hidden_folders": [],
         "show_checks": true, "show_stars": true, "show_time": true, "compact": false, "client_id": "",
         // оформление
-        "design": "minimal", "theme": "mono", "custom_themes": [],
+        "design": "glass", "backdrop": "auto", "theme": "mono", "custom_themes": [], "dark_letters": true,
         "colors": {"bg": "#000000", "surface": "#0c0c0c", "text": "#ffffff", "accent": "#ffffff"},
     });
     match value {

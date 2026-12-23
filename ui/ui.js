@@ -3,31 +3,6 @@ const $ = (id) => document.getElementById(id);
 const all = (selector) => [...document.querySelectorAll(selector)];
 const api = () => window.pywebview.api;
 
-const DESIGNS = [['minimal', 'Минимал'], ['soft', 'Мягкий'], ['sharp', 'Строгий'], ['glass', 'Стекло'], ['terminal', 'Терминал']];
-// название, фон, панели, текст, акцент
-const THEMES = [
-  ['mono', 'Чёрно-белая', '#000000', '#0c0c0c', '#ffffff', '#ffffff'],
-  ['paper', 'Бумага', '#ffffff', '#f4f4f4', '#111111', '#111111'],
-  ['graphite', 'Графит', '#16171a', '#1f2125', '#e8e9ec', '#c9ccd3'],
-  ['ocean', 'Океан', '#07131f', '#0d2033', '#e3f1ff', '#3ea6ff'],
-  ['night', 'Полночь', '#0b0b1a', '#15152b', '#e6e6ff', '#7c7cff'],
-  ['violet', 'Фиалка', '#120a1c', '#1f1230', '#f1e8ff', '#a66cff'],
-  ['sakura', 'Сакура', '#fff5f7', '#ffe8ee', '#3a1f28', '#c92a62'],
-  ['cherry', 'Вишня', '#150608', '#240c10', '#ffe9ea', '#e5484d'],
-  ['coral', 'Коралл', '#1a0f0d', '#2a1915', '#ffece7', '#ff7a59'],
-  ['amber', 'Янтарь', '#14100a', '#221b10', '#fff3db', '#ffb224'],
-  ['lemon', 'Лимон', '#fffdf0', '#fbf5d0', '#2b2708', '#806600'],
-  ['lime', 'Лайм', '#0c1006', '#161d0c', '#effbdc', '#a4e635'],
-  ['forest', 'Лес', '#08120d', '#102017', '#e3f5ea', '#3ecf8e'],
-  ['mint', 'Мята', '#f1fbf7', '#e0f5ec', '#0f2b20', '#0a7d55'],
-  ['teal', 'Бирюза', '#051314', '#0c2224', '#dff8f8', '#2dd4bf'],
-  ['sky', 'Небо', '#f3f9ff', '#e4f1fd', '#0e2238', '#0b66c2'],
-  ['sand', 'Песок', '#f6f0e6', '#ece2d0', '#2e2517', '#8a5a22'],
-  ['coffee', 'Кофе', '#17110e', '#251c17', '#f3e9e0', '#d0a077'],
-  ['nord', 'Север', '#2e3440', '#3b4252', '#eceff4', '#88c0d0'],
-  ['matrix', 'Матрица', '#000000', '#04120a', '#c8ffd4', '#00e05a'],
-].map(([id, name, bg, surface, text, accent]) => ({ id, name, colors: { bg, surface, text, accent } }));
-
 let state = { codes: [], accounts: [], settings: null, microsoft: {} };
 let drawn = '';
 const EVERYONE = '*';  // «*работа»: ящики группы
@@ -77,12 +52,7 @@ function when(seconds) {
 
 /* ---------- оформление ---------- */
 function applyLook(settings) {
-  const root = document.documentElement;
-  Object.entries(settings.colors).forEach(([key, value]) => root.style.setProperty(`--${key}`, value));
-  const rgb = [1, 3, 5].map((i) => parseInt(settings.colors.accent.slice(i, i + 2), 16));
-  root.style.setProperty('--on-accent', rgb[0] * 0.3 + rgb[1] * 0.6 + rgb[2] * 0.1 > 140 ? '#000000' : '#ffffff');
-  root.style.setProperty('--size', `${settings.font_size}px`);
-  root.dataset.design = settings.design;
+  applyColors(settings);
   document.body.classList.toggle('compact', settings.compact);
   document.body.classList.toggle('split', settings.split_view);
   ['checks', 'stars', 'time'].forEach((k) => document.body.classList.toggle(`no-${k}`, !settings[`show_${k}`]));
@@ -98,13 +68,14 @@ function applyLook(settings) {
       return chip;
     }));
   });
-  // полосы прокрутки и списки в цвет темы
-  const bg = [1, 3, 5].map((i) => parseInt(settings.colors.bg.slice(i, i + 2), 16));
-  root.style.colorScheme = bg[0] * 0.3 + bg[1] * 0.6 + bg[2] * 0.1 > 140 ? 'light' : 'dark';
 }
 
+let edits = 0;  // ответ, начатый до сохранения, не должен вернуть старые настройки
 async function save(changes) {
+  edits += 1;
   const result = await api().set_settings(changes);
+  edits += 1;
+  if (!result.ok) { toast(result.error); return; }
   state.settings = result.settings;
   applyLook(result.settings);
   drawLook();
@@ -113,34 +84,6 @@ async function save(changes) {
     api().apply_title();
     if (opened && opened.message && !opened.translated) showBody();
   }
-}
-
-function drawLook() {
-  const settings = state.settings;
-  $('designs').replaceChildren(...DESIGNS.map(([id, name]) => {
-    const node = button(name, 'btn', () => save({ design: id }));
-    node.setAttribute('aria-pressed', String(settings.design === id));
-    return node;
-  }));
-  const custom = [...addonThemes(), ...settings.custom_themes.map((t) => ({ ...t, custom: true }))];
-  $('themes').replaceChildren(...[...THEMES, ...custom].map((theme) => {
-    const wrap = el('div', 'swatch');
-    const pick = button(theme.name, THEMES.includes(theme) ? '' : 'raw', () => save({ theme: theme.id, colors: theme.colors }));
-    pick.style.background = theme.colors.bg;
-    pick.style.color = theme.colors.text;
-    pick.setAttribute('aria-pressed', String(settings.theme === theme.id));
-    const bar = el('i');
-    bar.style.background = theme.colors.accent;
-    pick.append(bar);
-    wrap.append(pick);
-    if (theme.custom) {
-      const remove = button('×', 'remove', () => save({ custom_themes: settings.custom_themes.filter((t) => t.id !== theme.id) }));
-      remove.setAttribute('aria-label', `Удалить тему ${theme.name}`);
-      wrap.append(remove);
-    }
-    return wrap;
-  }));
-  all('[data-color]').forEach((input) => { input.value = settings.colors[input.dataset.color]; });
 }
 
 function formColors() {
@@ -180,12 +123,14 @@ function draw() {
 }
 
 async function refresh() {
+  const before = edits;
   const next = await api().state();
   if (next.locked) { showLock(); return; }
   const { go } = next;
   delete next.now;
   delete next.go;
   if (go) setTimeout(() => goTo(go));
+  if (!next.settings || before !== edits) return;  // файл на миг занят или настройки уже новее
   const text = JSON.stringify(next);
   if (text === drawn) return;
   drawn = text;
@@ -310,6 +255,7 @@ function drawPicker() {
 
 function openAccount(address) {
   closeLetter();
+  box.busy = !!address;
   Object.assign(box, { account: address, folder: 'INBOX', folders: [], items: [], query: '', left: 0, total: 0 });
   $('search').value = '';
   box.selected.clear();
@@ -326,7 +272,7 @@ async function loadFolders(address, request) {
   if (request !== box.request) return;
   const result = await api().folders(address);
   if (request !== box.request) return;
-  if (!result.ok) { $('listStatus').textContent = result.error; return; }
+  if (!result.ok) { box.busy = false; $('listStatus').textContent = result.error; if (!box.items.length) drawEmpty(); return; }
   box.folders = result.folders;
   box.folder = (box.folders.find((f) => f.role === 'inbox') || { id: 'INBOX' }).id;
   drawFolders();
@@ -336,7 +282,7 @@ async function loadFolders(address, request) {
 function drawFolders() {
   const hidden = state.settings ? state.settings.hidden_folders : [];
   $('folders').replaceChildren(...[...box.folders.filter((f) => !hidden.includes(f.role)), ...ownFolders()].map((folder) => {
-    const node = button(folder.name, folder.role === 'custom' ? 'folder raw' : 'folder', () => {
+    const node = button('', folder.role === 'custom' ? 'folder raw' : 'folder', () => {
       closeLetter();
       box.folder = folder.id;
       box.query = $('search').value = '';
@@ -344,6 +290,7 @@ function drawFolders() {
       load(true);
     });
     node.setAttribute('aria-current', String(!box.query && folder.id === box.folder));
+    node.append(icon(folderIcon(folder)), el('span', '', folder.name));
     node.title = folder.name;
     return node;
   }));
@@ -352,6 +299,7 @@ function drawFolders() {
 async function load(fresh) {
   if (!box.account) return;
   const request = ++box.request;
+  box.busy = true;
   if (fresh) { box.items = []; box.left = 0; box.total = 0; box.selected.clear(); drawRows(); }
   $('filters').hidden = box.folder[0] === '@';
   if (box.folder[0] === '@' && !box.query) { await loadOwn(box.folder, request); return; }
@@ -360,8 +308,9 @@ async function load(fresh) {
   $('more').disabled = true;
   const result = await api().messages(box.account, box.folder, box.query, fresh, Number($('pageSize').value), [...box.filter].join(','));
   if (request !== box.request) return;  // уже открыли другую папку
+  box.busy = false;
   $('more').disabled = false;
-  if (!result.ok) { $('listStatus').textContent = box.items.length ? `Без связи, показаны сохранённые письма (${result.error})` : result.error; return; }
+  if (!result.ok) { $('listStatus').textContent = box.items.length ? `Без связи, показаны сохранённые письма (${result.error})` : result.error; if (!box.items.length) drawEmpty(); return; }
   if (fresh) box.items = [];
   box.items.push(...result.items);
   box.left = result.left;
@@ -402,34 +351,61 @@ function drawRows() {
     check.setAttribute('aria-label', 'Выбрать письмо');
     check.onclick = (e) => e.stopPropagation();
     check.onchange = () => { check.checked ? box.selected.add(key) : box.selected.delete(key); drawBulk(); };
-    const star = button(item.flagged ? '★' : '☆', 'star', async (e) => {
+    const star = button('', 'star', async (e) => {
       e.stopPropagation();
       const result = await api().mark(item.account, item.folder, [item.uid], 'flagged', !item.flagged);
       if (!result.ok) return toast(result.error);
       item.flagged = !item.flagged;
       drawRows();
     });
+    star.append(icon('star'));
+    star.title = 'Пометить';
     star.setAttribute('aria-label', 'Пометить');
     star.setAttribute('aria-pressed', String(item.flagged));
-    if (box.folder[0] !== '@') row.append(check, star);
+    const own = box.folder[0] === '@';
+    const face = el('span', 'face');
+    face.append(senderFace(item));
     if (isMany(box.account)) {
-      const face = avatar(item.account);
+      const mine = el('i', 'own');  // в какой из ящиков пришло
+      mine.style.background = avatar(item.account).style.background;
+      face.append(mine);
       face.title = item.account;
-      row.append(face);
     }
-    row.append(el('span', 'who', item.sender), el('span', 'subject', item.subject));
-    if (item.mates && item.mates.length > 1) { const count = el('span', 'count', String(item.mates.length)); count.title = 'Писем в переписке'; row.append(count); }
-    if (item.files) { const clip = el('span', 'count', '📎'); clip.title = 'Есть вложения'; row.append(clip); }
-    if (item.code) row.append(button(item.code, 'btn small code', (e) => { e.stopPropagation(); copy(item.code); }));
-    row.append(el('time', '', item.date ? when(item.date) : ''));
+    if (!own) { face.append(check);  }
+    const tags = el('span', 'tags');
+    if (!own) tags.append(star);
+    if (item.mates && item.mates.length > 1) { const count = el('span', 'count', String(item.mates.length)); count.title = 'Писем в переписке'; tags.append(count); }
+    if (item.files) { const clip = el('span', 'count'); clip.append(icon('clip')); clip.title = 'Есть вложения'; tags.append(clip); }
+    if (item.code) tags.append(button(item.code, 'btn small code', (e) => { e.stopPropagation(); copy(item.code); }));
+    row.append(face, el('span', 'who', item.sender), el('span', 'subject', item.subject), tags, el('time', '', item.date ? when(item.date) : ''));
     row.onclick = () => openRow(item);
     row.onkeydown = (e) => { if (e.key === 'Enter' && e.target === row) openRow(item); };
     return row;
   }));
+  if (!$('rows').children.length) drawEmpty();
   if (focused) focusRow(focused);
   $('more').hidden = box.left <= 0;
   $('listStatus').textContent = box.total ? `${box.items.length} из ${box.total}` : box.query ? 'Ничего не нашлось' : 'Писем нет';
   drawBulk();
+}
+
+// пустой список: пока грузится, видны бледные строки, потом пояснение
+function drawEmpty() {
+  if (box.busy) { $('rows').replaceChildren(...Array.from({ length: 6 }, () => el('div', 'ghost'))); return; }
+  const node = el('div', 'nothing', box.query || $('search').value.trim() ? 'Ничего не нашлось' : 'Писем нет');
+  node.prepend(icon('mail'));
+  $('rows').replaceChildren(node);
+}
+
+const FACES = ['#4f6fe0', '#2a8f63', '#b84d70', '#a66a14', '#7453cc', '#0c7f96', '#bd4f2b', '#466f91', '#84529a', '#4f7d32', '#5a6270'];
+function senderFace(item) {
+  const who = (item.address || item.sender || '?').toLowerCase();
+  let hash = 0;
+  for (const c of who) hash = (hash * 31 + c.charCodeAt(0)) % 100003;
+  const letter = [...(item.sender || item.address || '?')].find((c) => /[\p{L}\d]/u.test(c)) || '?';
+  const node = el('span', 'avatar raw', letter.toUpperCase());
+  node.style.background = FACES[hash % FACES.length];
+  return node;
 }
 
 function focusRow(key) {
@@ -438,13 +414,19 @@ function focusRow(key) {
 }
 
 function drawBulk() {
-  $('bulk').hidden = !box.selected.size;
-  $('selectAll').checked = box.items.length > 0 && box.selected.size === box.items.length;
+  const keys = visibleItems().map(keyOf);
+  // выбранное, что ушло из вида, больше не выбрано: иначе кнопки тронули бы письма, которых не видно
+  box.selected = new Set(keys.filter((key) => box.selected.has(key)));
+  const { size } = box.selected;
+  $('bulk').hidden = !size;
+  $('bulkCount').textContent = `Выбрано: ${size}`;
+  $('rows').classList.toggle('picking', size > 0);
+  $('selectAll').checked = size > 0 && size === keys.length;
 }
 
 async function act(name, keys) {
   const chosen = visibleItems().filter((item) => keys.includes(keyOf(item)));
-  const listed = new Set([...chosen.flatMap((item) => item.mates || [item]), ...box.items.filter((item) => keys.includes(keyOf(item)))]);
+  const listed = new Set(chosen.flatMap((item) => item.mates || [item]));
   // письмо могли открыть из окошка или переписки: в списке его нет
   if (opened && keys.includes(opened.key) && ![...listed].some((item) => keyOf(item) === opened.key)) listed.add(opened.item);
   const items = [...listed].filter((item) => item.folder[0] !== '@');
@@ -521,7 +503,7 @@ async function openLetter(item, delay = 0) {
   $('readSubject').textContent = item.subject;
   $('readFrom').textContent = 'Открываю…';
   $('files').replaceChildren();
-  [...READER_BARS, 'readCode', 'showImages', 'trustImages', 'translate', 'unsubscribe', 'reply', 'replyAll', 'forward', 'summary', 'later', 'moreActions'].forEach((id) => { $(id).hidden = true; });
+  [...READER_BARS, 'readCode', 'showImages', 'trustImages', 'translate', 'unsubscribe', 'reply', 'replyAll', 'forward', 'summary', 'later', 'moreActions', 'dim'].forEach((id) => { $(id).hidden = true; });
   $('body').srcdoc = '';
   // при быстром листании клавишами промежуточные письма не открываем
   if (delay) await new Promise((done) => setTimeout(done, delay));
@@ -570,8 +552,9 @@ function startUnsubscribe() {
 /* ---------- клавиши ---------- */
 function onKey(event) {
   const target = event.target;
+  if (event.key === 'Escape' && !$('pickerList').hidden) return;  // Esc закроет только список почт
   if ($('mail').hidden || !$('viewer').hidden || !$('welcome').hidden || !$('lock').hidden || event.ctrlKey || event.altKey || event.metaKey) return;
-  if (target.closest && target.closest('input:not([type=checkbox]), textarea, select, #picker')) return;
+  if (target.closest && target.closest('input:not([type=checkbox]), textarea, select, #pickerList')) return;
   const items = visibleItems();
   const focused = document.activeElement && document.activeElement.dataset.key;
   const key = opened ? opened.key : focused;
@@ -633,12 +616,39 @@ function showBody() {
   $('showImages').hidden = images || !/<img|url\(/i.test(message.html);
   $('trustImages').hidden = $('showImages').hidden || opened.junk || !message.address;
   // у писем с оформлением свои цвета, а простой текст красим под тему
-  const [paper, ink] = message.html ? ['#fff', '#111'] : [state.settings.colors.bg, state.settings.colors.text];
+  const [paper, ink] = message.html ? ['#fff', '#111'] : ['transparent', state.settings.colors.text];
+  const night = !isLight(state.settings.colors.bg);  // рамка прозрачна, только если её светлота совпадает с окном
+  const dark = !!message.html && night;
+  $('dim').hidden = !dark;
   // скрипты запрещены песочницей, всё постороннее запрещает CSP
   const policy = `default-src 'none'; style-src 'unsafe-inline'; img-src data:${images ? ' https: http:' : ''}`;
-  $('body').srcdoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="referrer" content="no-referrer">`
-    + `<style>html{background:${paper}}body{margin:16px;color:${ink};font-family:Segoe UI,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style>`
+  $('body').srcdoc = `<!doctype html><html${dark && state.settings.dark_letters ? ' class="dim"' : ''}><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="referrer" content="no-referrer">`
+    + `<style>html{background:${paper};color-scheme:${message.html || !night ? 'light' : 'dark'}}body{margin:16px;color:${ink};font-family:Segoe UI,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}${DIM}</style>`
     + (message.html ? cleanLetter(message.html) : plainLetter(message.text));
+}
+
+// тёмный фон: светлота переворачивается, цвета и картинки остаются своими
+const DIM = 'html.dim{filter:invert(1) hue-rotate(180deg)}html.dim :is(img,video,[background],[style*="url("]){filter:invert(1) hue-rotate(180deg)}html.dim mark{background:#111!important;color:#fff!important}'
+  + '::-webkit-scrollbar{width:11px;height:11px}::-webkit-scrollbar-thumb{background:#8886;border:3px solid transparent;background-clip:content-box;border-radius:6px}';
+
+function dimLetter(doc) {
+  $('body').classList.remove('dim');
+  if (!opened || !opened.message || !opened.message.html || $('dim').hidden) return;
+  if (opened.dim === undefined) opened.dim = state.settings.dark_letters && !isDarkLetter(doc);
+  doc.documentElement.classList.toggle('dim', opened.dim);
+  $('body').classList.toggle('dim', opened.dim);  // чёрное становится прозрачным, виден фон темы
+  $('dim').setAttribute('aria-pressed', String(opened.dim));
+}
+
+// письмо, которое само нарисовано тёмным, переворачивать нельзя
+function isDarkLetter(doc) {
+  const view = doc.defaultView;
+  let node = doc.elementFromPoint(view.innerWidth / 2, Math.min(120, view.innerHeight / 2)) || doc.body;
+  for (; node; node = node.parentElement) {
+    const [r, g, b, a = 1] = (view.getComputedStyle(node).backgroundColor.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number);
+    if (a > 0.5) return r * 0.3 + g * 0.6 + b * 0.1 < 100;
+  }
+  return false;
 }
 
 /* ---------- перевод ---------- */
@@ -788,6 +798,7 @@ $('body').addEventListener('load', () => {
   doc.addEventListener('auxclick', catchLink);
   doc.addEventListener('selectionchange', onSelect);
   if (opened && opened.message) markCode(doc, opened.message.code);
+  dimLetter(doc);
 });
 
 /* ---------- события ---------- */
@@ -797,8 +808,8 @@ all('[data-link]').forEach((b) => b.addEventListener('click', () => api().open_l
 all('[data-bulk]').forEach((b) => b.addEventListener('click', () => act(b.dataset.bulk, [...box.selected])));
 $('pickerButton').addEventListener('click', () => togglePicker($('pickerList').hidden));
 document.addEventListener('click', (e) => { if (!$('picker').contains(e.target)) togglePicker(false); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') togglePicker(false); });
 document.addEventListener('keydown', onKey);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') togglePicker(false); });
 $('boxSearch').addEventListener('input', drawBoxes);
 $('checkNow').addEventListener('click', () => api().check_now());
 $('quit').addEventListener('click', () => api().quit_app());
@@ -867,7 +878,7 @@ $('deeplForm').addEventListener('submit', async (e) => {
   if (result.ok) $('deeplKey').value = '';
 });
 $('selectAll').addEventListener('change', (e) => {
-  box.selected = new Set(e.target.checked ? box.items.map(keyOf) : []);
+  box.selected = new Set(e.target.checked ? visibleItems().map(keyOf) : []);
   drawRows();
 });
 $('pageSize').addEventListener('change', async (e) => {
@@ -887,6 +898,7 @@ $('showImages').addEventListener('click', () => {
 $('translate').addEventListener('click', () => {
   if (opened && opened.message) opened.translated ? showOriginal() : runTranslation(opened);
 });
+$('dim').addEventListener('click', () => { if (opened) { opened.dim = !opened.dim; dimLetter($('body').contentDocument); } });
 $('langFrom').addEventListener('change', (e) => { if (opened) { opened.language = e.target.value; translateAgain(opened); } });
 $('langLoad').addEventListener('click', downloadLanguage);
 $('langClear').addEventListener('click', async () => { engine.close(); await api().translate_clear(); showLanguageSize(); });

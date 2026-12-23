@@ -508,6 +508,11 @@ pub fn popup(data: Popup) {
             WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wide("CodeCatcherPopup").as_ptr(), wide("").as_ptr(),
             WS_POPUP, x, y, width, height, null_mut(), null_mut(), GetModuleHandleW(null()), null(),
         );
+        let [bg, text, _] = data.colors;
+        // Windows 11 сама скруглит углы и даст тень: 33 форма углов, 34 цвет рамки
+        for (attribute, value) in [(33, 2), (34, color_ref(mix(text, bg, 0.25)))] {
+            DwmSetWindowAttribute(hwnd, attribute, &value as *const u32 as _, 4);
+        }
         let time = data.seconds.max(3) as u32 * 1000;
         ui(|ui| ui.popup = Some((hwnd, data)));
         ShowWindow(hwnd, SW_SHOWNOACTIVATE);
@@ -515,13 +520,9 @@ pub fn popup(data: Popup) {
     }
 }
 
-unsafe fn fill(hdc: HDC, rect: &RECT, color: [u8; 3], frame: bool) {
+unsafe fn fill(hdc: HDC, rect: &RECT, color: [u8; 3]) {
     let brush = CreateSolidBrush(color_ref(color));
-    if frame {
-        FrameRect(hdc, rect, brush);
-    } else {
-        FillRect(hdc, rect, brush);
-    }
+    FillRect(hdc, rect, brush);
     DeleteObject(brush);
 }
 
@@ -537,25 +538,50 @@ unsafe fn write(hdc: HDC, text: &str, mut rect: RECT, size: i32, color: [u8; 3],
     DeleteObject(font);
 }
 
+/// Скруглённые кнопки: GDI рисует края лесенкой, поэтому рисуем вчетверо крупнее и сжимаем.
+unsafe fn shapes(hdc: HDC, size: (i32, i32), bg: [u8; 3], buttons: &[(RECT, [u8; 3], [u8; 3])]) {
+    const ZOOM: i32 = 4;
+    let (width, height) = size;
+    let memory = CreateCompatibleDC(hdc);
+    let bitmap = CreateCompatibleBitmap(hdc, width * ZOOM, height * ZOOM);
+    let old = SelectObject(memory, bitmap);
+    fill(memory, &RECT { left: 0, top: 0, right: width * ZOOM, bottom: height * ZOOM }, bg);
+    for (rect, inside, border) in buttons {
+        let brush = CreateSolidBrush(color_ref(*inside));
+        let pen = CreatePen(PS_INSIDEFRAME, ZOOM, color_ref(*border));
+        let (old_brush, old_pen) = (SelectObject(memory, brush), SelectObject(memory, pen));
+        let round = px(18) * ZOOM;
+        RoundRect(memory, rect.left * ZOOM, rect.top * ZOOM, rect.right * ZOOM, rect.bottom * ZOOM, round, round);
+        SelectObject(memory, old_brush);
+        SelectObject(memory, old_pen);
+        DeleteObject(brush);
+        DeleteObject(pen);
+    }
+    SetStretchBltMode(hdc, HALFTONE);
+    StretchBlt(hdc, 0, 0, width, height, memory, 0, 0, width * ZOOM, height * ZOOM, SRCCOPY);
+    SelectObject(memory, old);
+    DeleteObject(bitmap);
+    DeleteDC(memory);
+}
+
 unsafe fn paint(hwnd: HWND, data: &Popup) {
     let [bg, text, accent] = data.colors;
     let border = mix(text, bg, 0.25);
     let mut paint: PAINTSTRUCT = std::mem::zeroed();
     let hdc = BeginPaint(hwnd, &mut paint);
     SetBkMode(hdc, TRANSPARENT as _);
-    let whole = area(0, 0, 340, 172);
-    fill(hdc, &whole, bg, false);
-    fill(hdc, &whole, border, true);
+    let (main, close) = (area(16, 122, 190, 34), area(214, 122, 110, 34));
+    let mut buttons = vec![(close, mix(text, bg, 0.08), border)];
+    if data.main.is_some() {
+        buttons.push((main, accent, accent));
+    }
+    shapes(hdc, (px(340), px(172)), bg, &buttons);
     write(hdc, &data.title, area(16, 10, 308, 24), 15, text, true, false);
     write(hdc, &data.subtitle, area(16, 34, 308, 18), 12, mix(text, bg, 0.6), false, false);
     write(hdc, &data.code, area(16, 56, 308, 56), data.code_size(), text, true, false);
     if let Some((label, _)) = &data.main {
-        let main = area(16, 122, 190, 34);
-        fill(hdc, &main, accent, false);
         write(hdc, label, main, 13, if is_light(accent) { [0; 3] } else { [255; 3] }, false, true);
     }
-    let close = area(214, 122, 110, 34);
-    fill(hdc, &close, border, true);
     write(hdc, &data.second.as_ref().map_or_else(|| tr("Закрыть"), |s| s.0.clone()), close, 13, text, false, true);
     EndPaint(hwnd, &paint);
 }
